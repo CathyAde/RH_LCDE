@@ -1,0 +1,20 @@
+
+# Environnement virtuel
+venv/
+.venv/
+
+# Fichiers Python temporaires
+__pycache__/
+*.py[cod]
+
+# Variables d'environnement et secrets
+.env
+.env.*
+
+# Fichiers locaux
+*.log
+.vscode/
+.idea/
+
+# Base de données locale
+db.sqlite3
