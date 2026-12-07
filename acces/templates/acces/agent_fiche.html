@@ -1,0 +1,63 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  agent_fiche.html - Module 1 : fiche d'un agent et liste des membres de sa famille.
+  Variables reçues de la vue « agent_fiche » : utilisateur, agent, membres.
+{% endcomment %}
+{% block titre %}{{ agent.nom_agent }} {{ agent.pren_agent }}{% endblock %}
+{# Cette page contient un tableau : on la veut plus large que la connexion #}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>main { max-width: 960px; }</style>{% endblock %}
+{% block contenu %}
+<h1>{{ agent.nom_agent }} {{ agent.pren_agent }}</h1>
+<p><a href="{% url 'agents_liste' %}">&larr; Retour à la liste</a></p>
+
+<div class="carte">
+  <h2>Identité et poste</h2>
+  <dl>
+    <dt>Matricule</dt><dd>{{ agent.id_agent }}</dd>
+    {# get_sexe_display : Django traduit le code « M » / « F » en « Masculin » / « Féminin » #}
+    <dt>Sexe</dt><dd>{{ agent.get_sexe_display }}</dd>
+    {# |date:"d/m/Y" : jour/mois/année ; |timesince : durée écoulée depuis cette date (donne l'âge) #}
+    <dt>Né(e) le</dt><dd>{{ agent.date_naissance|date:"d/m/Y" }} ({{ agent.date_naissance|timesince }})
+      {% if agent.lieu_naissance %}à {{ agent.lieu_naissance }}{% endif %}</dd>
+    {# {% if %} : on n'affiche la ligne que si la colonne facultative est remplie #}
+    {% if agent.nationalite %}<dt>Nationalité</dt><dd>{{ agent.nationalite }}</dd>{% endif %}
+    <dt>Situation familiale</dt><dd>{{ agent.situation_familiale }}</dd>
+    <dt>Direction</dt><dd>{{ agent.direction }}</dd>
+    <dt>Fonction</dt><dd>{{ agent.fonction }}</dd>
+    <dt>Entré(e) le</dt><dd>{{ agent.date_entree|date:"d/m/Y" }} (ancienneté : {{ agent.date_entree|timesince }})</dd>
+    {% if agent.telephone %}<dt>Téléphone</dt><dd>{{ agent.telephone }}</dd>{% endif %}
+    {% if agent.email %}<dt>Email</dt><dd>{{ agent.email }}</dd>{% endif %}
+    {% if agent.adresse %}<dt>Adresse</dt><dd>{{ agent.adresse }}</dd>{% endif %}
+  </dl>
+  <p><a class="bouton" href="{% url 'agent_modifier' agent.id_agent %}">Modifier la fiche</a></p>
+</div>
+
+<div class="carte">
+  <h2>Famille</h2>
+  <table>
+    <tr><th>Lien</th><th>Nom et prénom</th><th>Né(e) le</th><th>À charge</th><th></th></tr>
+    {% for m in membres %}
+    <tr>
+      <td>{{ m.lien_parente }}</td>
+      <td>{{ m.nom_membre }} {{ m.pren_membre }}</td>
+      <td>{{ m.date_naissance|date:"d/m/Y" }}</td>
+      <td>{% if m.a_charge %}Oui{% else %}Non{% endif %}</td>
+      <td>
+        {# La suppression passe par un formulaire POST (jamais par un simple lien) + jeton csrf obligatoire #}
+        {# onsubmit : le navigateur demande confirmation avant d'envoyer #}
+        <form method="post" action="{% url 'membre_supprimer' agent.id_agent m.id_membre_famille %}"
+              onsubmit="return confirm('Supprimer ce membre de la famille ?');">
+          {% csrf_token %}
+          <button type="submit">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="muted">Aucun membre de la famille enregistré.</td></tr>
+    {% endfor %}
+  </table>
+  <p><a class="bouton" href="{% url 'membre_creer' agent.id_agent %}">+ Ajouter un membre</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,269 @@
+"""
+models.py - Les « modèles » Django de l'app « acces ».
+
+Un modèle = une classe Python qui représente UNE TABLE de la base de données.
+Chaque attribut de la classe = une colonne de la table.
+
+IMPORTANT : les tables existent déjà dans SQL Server (créées avec les scripts
+SQL 01 à 07). Django ne doit donc ni les créer ni les modifier : c'est le rôle
+de « managed = False » dans la classe Meta de chaque modèle.
+"""
+from django.db import models
+
+# Codes de la table T_TYPE_USER (les rôles) :
+#   1 = Administrateur, 2 = Utilisateur
+ROLE_ADMIN = "1"
+ROLE_UTILISATEUR = "2"
+# Codes des rôles qui ont les droits d'administration (module 7).
+# Pour ajouter un super admin, mets son code ici, par ex. ("0", "1")
+ROLES_ADMIN = ("1",)
+
+
+class AuditMixin(models.Model):
+    """
+    Les 4 colonnes d'audit présentes dans TOUTES les tables :
+    qui a créé / modifié la ligne, et quand.
+    « abstract = True » : cette classe ne correspond à aucune table.
+    """
+
+    date_creation = models.DateTimeField(db_column="DATE_CREATION", auto_now_add=True)
+    cree_par = models.CharField(db_column="CREE_PAR", max_length=200)
+    date_modification = models.DateTimeField(db_column="DATE_MODIFICATION", null=True, blank=True)
+    modifie_par = models.CharField(db_column="MODIFIE_PAR", max_length=200, null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class Direction(AuditMixin):
+    """Table T_DIRECTION : les directions de l'entreprise."""
+
+    id_direction = models.CharField(db_column="ID_DIRECTION", max_length=2, primary_key=True)
+    libelle_direction = models.CharField(db_column="LIBELLE_DIRECTION", max_length=100, unique=True)
+
+    class Meta:
+        managed = False
+        db_table = "T_DIRECTION"
+        ordering = ["id_direction"]
+
+    def __str__(self):
+        return self.libelle_direction
+
+
+class Fonction(AuditMixin):
+    """Table T_FONCTION : les fonctions (Directeur Général, Chef de Service...)."""
+
+    id_fonction = models.CharField(db_column="ID_FONCTION", max_length=2, primary_key=True)
+    libelle_fonction = models.CharField(db_column="LIBELLE_FONCTION", max_length=100, unique=True)
+
+    class Meta:
+        managed = False
+        db_table = "T_FONCTION"
+        ordering = ["id_fonction"]
+
+    def __str__(self):
+        return self.libelle_fonction
+
+
+class TypeUser(AuditMixin):
+    """Table T_TYPE_USER : les rôles (1 = Administrateur, 2 = Utilisateur)."""
+
+    id_type_user = models.CharField(db_column="ID_TYPE_USER", max_length=1, primary_key=True)
+    libelle_type_user = models.CharField(db_column="LIBELLE_TYPE_USER", max_length=100, unique=True)
+
+    class Meta:
+        managed = False
+        db_table = "T_TYPE_USER"
+        ordering = ["id_type_user"]
+
+    def __str__(self):
+        return self.libelle_type_user
+
+
+class Module(AuditMixin):
+    """Table T_MODULE : les modules de l'application."""
+
+    id_module = models.CharField(db_column="ID_MODULE", max_length=1, primary_key=True)
+    libelle_module = models.CharField(db_column="LIBELLE_MODULE", max_length=100)
+
+    class Meta:
+        managed = False
+        db_table = "T_MODULE"
+        ordering = ["id_module"]
+
+    def __str__(self):
+        return self.libelle_module
+
+
+class User(AuditMixin):
+    """
+    Table T_USER : un utilisateur, identifié par son matricule
+    (4 chiffres, commence par 0, ex. 0080).
+    """
+
+    id_user = models.CharField(db_column="ID_USER", max_length=4, primary_key=True)
+    direction = models.ForeignKey(
+        Direction, db_column="ID_DIRECTION", on_delete=models.PROTECT, related_name="users"
+    )
+    type_user = models.ForeignKey(
+        TypeUser, db_column="ID_TYPE_USER", on_delete=models.PROTECT, related_name="users"
+    )
+    fonction = models.ForeignKey(
+        Fonction, db_column="ID_FONCTION", on_delete=models.PROTECT, related_name="users"
+    )
+    nom_user = models.CharField(db_column="NOM_USER", max_length=100)
+    pren_user = models.CharField(db_column="PREN_USER", max_length=100)
+
+    class Meta:
+        managed = False
+        db_table = "T_USER"
+        ordering = ["id_user"]
+
+    @property
+    def est_admin(self):
+        """Vrai si le rôle de l'utilisateur fait partie de ROLES_ADMIN."""
+        return self.type_user_id in ROLES_ADMIN
+
+    @property
+    def role(self):
+        """Libellé du rôle, tel qu'il est dans T_TYPE_USER."""
+        return self.type_user.libelle_type_user
+
+    def __str__(self):
+        return f"{self.id_user} - {self.nom_user} {self.pren_user}"
+
+
+class Acces(AuditMixin):
+    """
+    Table T_ACCES : l'accès d'un utilisateur à un module.
+    autorise = True (1) : accès autorisé ; False (0) : accès refusé.
+    Clé primaire composée de (ID_USER, ID_MODULE).
+    """
+
+    pk = models.CompositePrimaryKey("user", "module")
+    user = models.ForeignKey(
+        User, db_column="ID_USER", on_delete=models.CASCADE, related_name="acces"
+    )
+    module = models.ForeignKey(
+        Module, db_column="ID_MODULE", on_delete=models.CASCADE, related_name="acces"
+    )
+    autorise = models.BooleanField(db_column="AUTORISE", default=False)
+
+    class Meta:
+        managed = False
+        db_table = "T_ACCES"
+
+    def __str__(self):
+        return f"{self.user_id}.{self.module_id} = {int(self.autorise)}"
+
+
+# ===========================================================================
+# MODULE 1 : AGENTS ET FAMILLES
+# Ces 4 modèles correspondent aux tables créées par le script SQL 08.
+# Comme pour les autres : managed = False (Django ne touche pas à la structure).
+# ===========================================================================
+
+# Choix possibles pour la colonne SEXE (la base stocke « M » ou « F »).
+# Format : (valeur stockée, texte affiché dans la liste déroulante).
+SEXES = [("M", "Masculin"), ("F", "Féminin")]
+
+
+class SituationFamiliale(AuditMixin):
+    """Table T_SITUATION_FAMILIALE : Célibataire, Marié(e), Divorcé(e), Veuf(ve)."""
+
+    id_situation_familiale = models.CharField(
+        db_column="ID_SITUATION_FAMILIALE", max_length=1, primary_key=True
+    )
+    libelle_situation_familiale = models.CharField(
+        db_column="LIBELLE_SITUATION_FAMILIALE", max_length=100, unique=True
+    )
+
+    class Meta:
+        managed = False
+        db_table = "T_SITUATION_FAMILIALE"
+        ordering = ["id_situation_familiale"]
+
+    def __str__(self):
+        return self.libelle_situation_familiale
+
+
+class LienParente(AuditMixin):
+    """Table T_LIEN_PARENTE : Conjoint, Enfant, Père, Mère."""
+
+    id_lien_parente = models.CharField(db_column="ID_LIEN_PARENTE", max_length=2, primary_key=True)
+    libelle_lien_parente = models.CharField(
+        db_column="LIBELLE_LIEN_PARENTE", max_length=100, unique=True
+    )
+
+    class Meta:
+        managed = False
+        db_table = "T_LIEN_PARENTE"
+        ordering = ["id_lien_parente"]
+
+    def __str__(self):
+        return self.libelle_lien_parente
+
+
+class Agent(AuditMixin):
+    """Table T_AGENT : la fiche d'un agent, identifié par son matricule."""
+
+    id_agent = models.CharField(db_column="ID_AGENT", max_length=4, primary_key=True)
+    nom_agent = models.CharField(db_column="NOM_AGENT", max_length=100)
+    pren_agent = models.CharField(db_column="PREN_AGENT", max_length=100)
+    # choices=SEXES : le formulaire propose une liste déroulante au lieu d'un champ libre
+    sexe = models.CharField(db_column="SEXE", max_length=1, choices=SEXES)
+    date_naissance = models.DateField(db_column="DATE_NAISSANCE")
+    # null=True / blank=True : colonnes facultatives (NULL en base, vides autorisées au formulaire)
+    lieu_naissance = models.CharField(db_column="LIEU_NAISSANCE", max_length=100, null=True, blank=True)
+    nationalite = models.CharField(db_column="NATIONALITE", max_length=100, null=True, blank=True)
+    # Clés étrangères : on retrouve directement l'objet lié (agent.direction.libelle_direction)
+    situation_familiale = models.ForeignKey(
+        SituationFamiliale, db_column="ID_SITUATION_FAMILIALE",
+        on_delete=models.PROTECT, related_name="agents",
+    )
+    direction = models.ForeignKey(
+        Direction, db_column="ID_DIRECTION", on_delete=models.PROTECT, related_name="agents"
+    )
+    fonction = models.ForeignKey(
+        Fonction, db_column="ID_FONCTION", on_delete=models.PROTECT, related_name="agents"
+    )
+    date_entree = models.DateField(db_column="DATE_ENTREE")
+    telephone = models.CharField(db_column="TELEPHONE", max_length=30, null=True, blank=True)
+    # EmailField : même stockage qu'un texte, mais le formulaire vérifie le format (a@b.cd)
+    email = models.EmailField(db_column="EMAIL", max_length=200, null=True, blank=True)
+    adresse = models.CharField(db_column="ADRESSE", max_length=300, null=True, blank=True)
+
+    class Meta:
+        managed = False
+        db_table = "T_AGENT"
+        ordering = ["id_agent"]
+
+    def __str__(self):
+        return f"{self.id_agent} - {self.nom_agent} {self.pren_agent}"
+
+
+class MembreFamille(AuditMixin):
+    """Table T_MEMBRE_FAMILLE : conjoint, enfants, parents d'un agent."""
+
+    # AutoField : numéro attribué automatiquement par SQL Server (colonne IDENTITY)
+    id_membre_famille = models.AutoField(db_column="ID_MEMBRE_FAMILLE", primary_key=True)
+    # related_name="membres" : agent.membres.all() donne tous les membres de sa famille
+    agent = models.ForeignKey(
+        Agent, db_column="ID_AGENT", on_delete=models.CASCADE, related_name="membres"
+    )
+    lien_parente = models.ForeignKey(
+        LienParente, db_column="ID_LIEN_PARENTE", on_delete=models.PROTECT, related_name="membres"
+    )
+    nom_membre = models.CharField(db_column="NOM_MEMBRE", max_length=100)
+    pren_membre = models.CharField(db_column="PREN_MEMBRE", max_length=100)
+    sexe = models.CharField(db_column="SEXE", max_length=1, choices=SEXES)
+    date_naissance = models.DateField(db_column="DATE_NAISSANCE")
+    a_charge = models.BooleanField(db_column="A_CHARGE", default=False)
+
+    class Meta:
+        managed = False
+        db_table = "T_MEMBRE_FAMILLE"
+        ordering = ["date_naissance"]  # du plus âgé au plus jeune
+
+    def __str__(self):
+        return f"{self.nom_membre} {self.pren_membre} ({self.lien_parente})"

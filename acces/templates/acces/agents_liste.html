@@ -1,0 +1,46 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  agents_liste.html - Module 1 : liste des agents avec recherche.
+  Variables reçues de la vue « agents_liste » : utilisateur, agents (la liste), q (le texte recherché).
+{% endcomment %}
+{% block titre %}Agents{% endblock %}
+{# Cette page contient un tableau : on la veut plus large que la connexion #}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>main { max-width: 960px; }</style>{% endblock %}
+{% block contenu %}
+<h1>Module 1 - Agents et familles</h1>
+<p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+  <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span> -
+  <a href="{% url 'accueil' %}">Retour à l'accueil</a></p>
+
+{# method="get" : la recherche se retrouve dans l'adresse (?q=dupont), on peut donc la partager #}
+<form method="get">
+  <label for="q">Rechercher (matricule, nom ou prénom)</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="ex. 0080 ou Dupont">
+  <button type="submit">Rechercher</button>
+  {# Lien visible seulement si une recherche est active : il efface le filtre #}
+  {% if q %}<a href="{% url 'agents_liste' %}">Effacer</a>{% endif %}
+  <a class="bouton" href="{% url 'agent_creer' %}">+ Nouvel agent</a>
+</form>
+
+<div class="carte">
+  {# |length : nombre d'agents trouvés ; |pluralize ajoute le « s » s'il y en a plusieurs #}
+  <p class="muted">{{ agents|length }} agent{{ agents|length|pluralize }}</p>
+  <table>
+    <tr><th>Matricule</th><th>Nom et prénom</th><th>Direction</th><th>Fonction</th><th></th></tr>
+    {# {% for ... empty %} : la partie « empty » s'affiche quand la liste est vide #}
+    {% for a in agents %}
+    <tr>
+      <td>{{ a.id_agent }}</td>
+      <td>{{ a.nom_agent }} {{ a.pren_agent }}</td>
+      <td>{{ a.direction }}</td>
+      <td>{{ a.fonction }}</td>
+      <td><a href="{% url 'agent_fiche' a.id_agent %}">Voir la fiche</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="muted">Aucun agent trouvé.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

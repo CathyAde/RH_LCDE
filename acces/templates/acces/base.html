@@ -1,0 +1,46 @@
+{% comment %}
+  base.html - Gabarit commun aux pages de connexion, profil et module.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RH_LCDE - {% block titre %}{% endblock %}</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; background: #f3f5f8; margin: 0; color: #1f2937; }
+    header { background: #1e3a5f; color: #fff; padding: 14px 24px; font-weight: 600; }
+    main { max-width: 680px; margin: 32px auto; padding: 0 16px; }
+    /* Pages à tableau (liste et fiche des agents) : plus larges, via le bloc « largeur » */
+    main.large { max-width: 960px; }
+    h1 { font-size: 1.4rem; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; }
+    input, select, textarea { padding: 8px 10px; font-size: 1rem; border: 1px solid #c4cbd6; border-radius: 6px; }
+    button, .bouton { padding: 8px 14px; font-size: .95rem; border: 0; border-radius: 6px;
+      background: #2563eb; color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+    .carte { background: #fff; border-radius: 10px; padding: 18px 22px; margin-top: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    dt { font-weight: 600; margin-top: 8px; } dd { margin: 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e5e7eb; }
+    .etat { display: inline-block; min-width: 24px; text-align: center; padding: 2px 8px;
+      border-radius: 12px; font-weight: 700; }
+    .etat-1 { background: #dcfce7; color: #166534; } .etat-0 { background: #fee2e2; color: #991b1b; }
+    .erreur { color: #b91c1c; } .succes { color: #166534; } .muted { color: #6b7280; }
+    /* Badge du rôle : gris par défaut (tout rôle), puis couleur dédiée pour role-1 et role-2 */
+    .badge { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: .85rem;
+      font-weight: 700; border: 1px solid; background: #f3f4f6; color: #374151; border-color: #9ca3af; }
+    .role-1 { background: #e8f6ec; color: #166534; border-color: #16a34a; }
+    .role-2 { background: #e0f2fe; color: #075985; border-color: #0284c7; }
+  </style>
+  {# Bloc que les pages peuvent remplir pour ajouter leurs propres styles (UNE SEULE FOIS dans ce fichier) #}
+  {% block style_page %}{% endblock %}
+</head>
+<body>
+  <header>RH_LCDE - Gestion des accès</header>
+  <main class="{% block largeur %}{% endblock %}">
+    {% for m in messages %}<p class="{% if m.tags == 'error' %}erreur{% else %}succes{% endif %}">{{ m }}</p>{% endfor %}
+    {% block contenu %}{% endblock %}
+  </main>
+</body>
+</html>

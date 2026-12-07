@@ -1,0 +1,17 @@
+{% extends "acces/base.html" %}
+{# Règle Django : la balise « extends » doit être la toute première du fichier #}
+{% comment %}
+  module.html - Page provisoire d'un module (1 à 6), en attendant son développement.
+  Variables reçues de la vue « module » : utilisateur, id_module, libelle.
+{% endcomment %}
+{% block titre %}{{ libelle }}{% endblock %}
+{% block contenu %}
+<h1>Module {{ id_module }} - {{ libelle }}</h1>
+<div class="carte">
+  <p>Ce module est en cours de développement.</p>
+  {# Rappel de la session ouverte, avec le badge du rôle #}
+  <p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+    <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span></p>
+  <p><a class="bouton" href="{% url 'accueil' %}">Retour à l'accueil</a></p>
+</div>
+{% endblock %}

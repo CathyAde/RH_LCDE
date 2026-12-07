@@ -1,0 +1,131 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}
+  accueil.html - Écran d'accueil (d'après la maquette).
+  Variables reçues de la vue « accueil » : utilisateur, gauche, droite, parametrage.
+{% endcomment %}
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RH_LCDE - Accueil</title>
+  <style>
+    :root { --vert: #16a34a; --bleu1: #3db0fa; --bleu2: #1b84e5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px 32px; min-height: 100vh; display: flex; flex-direction: column;
+      font-family: "Segoe UI", Arial, sans-serif; background: #fff; color: #1f2937; }
+    h1 { color: var(--vert); text-align: center; text-transform: uppercase; margin: 0 0 20px;
+      font-size: clamp(1.4rem, 3vw, 2.6rem); }
+    svg { width: 24px; height: 24px; }
+    .messages p { margin: 0 0 8px; text-align: center; }
+    .erreur { color: #b91c1c; } .succes { color: #166534; }
+
+    .grille, .pied { display: grid; grid-template-columns: 1fr 2.6fr 1fr; gap: 24px; }
+    .grille { flex: 1; min-height: 440px; }
+    .panneau { border-radius: 14px; padding: 20px 14px; display: flex; flex-direction: column;
+      justify-content: space-around; gap: 16px;
+      background: linear-gradient(180deg, var(--bleu1), var(--bleu2)); }
+    .carte-module { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.16); color: #fff;
+      text-decoration: none; font-weight: 700; text-transform: uppercase; line-height: 1.25; }
+    .carte-module:hover { background: rgba(255,255,255,.32); }
+    .carte-module.inactif { opacity: .4; filter: grayscale(1); pointer-events: none; cursor: not-allowed; }
+    .picto { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 10px; background: #fff;
+      color: #1d6fd6; display: flex; align-items: center; justify-content: center; }
+    .libelle small { display: block; font-size: 1em; }
+
+    .centre { border: 1px solid #86d39b; border-radius: 10px; background: #e5e7e9; padding: 40px;
+      display: flex; align-items: center; justify-content: center; }
+    .logo-zone { width: 100%; max-width: 520px; aspect-ratio: 1.15; border: 3px dashed #8b8f99;
+      border-radius: 18px; background: #f1f2f4; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; color: #6b7280; }
+    .logo-zone img { max-width: 90%; max-height: 90%; }
+    .logo-zone strong { font-size: 1.8rem; }
+
+    .pied { align-items: center; margin-top: 16px; }
+    .outils { display: flex; align-items: flex-start; gap: 28px; }
+    .outil { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #4b5563;
+      text-decoration: none; font-size: .9rem; text-align: center; }
+    .outil svg { width: 40px; height: 40px; }
+    .outil.inactif { opacity: .4; filter: grayscale(1); pointer-events: none; cursor: not-allowed; }
+    .outil .rond { width: 56px; height: 56px; border-radius: 50%; background: #e5484d; color: #fff;
+      display: flex; align-items: center; justify-content: center; }
+    .outil .rond svg { width: 28px; height: 28px; }
+    .session { text-align: center; color: var(--vert); font-weight: 700; font-size: 1.15rem; }
+    .session strong { color: #2a1fb0; }
+    /* Badge du rôle : gris par défaut (tout rôle), puis couleur dédiée pour role-1 et role-2 */
+    .badge { display: inline-block; margin-left: 8px; padding: 3px 16px; border-radius: 999px;
+      font-size: .9rem; border: 1px solid; background: #f3f4f6; color: #374151; border-color: #9ca3af; }
+    .role-1 { background: #e8f6ec; color: #166534; border-color: #16a34a; }
+    .role-2 { background: #e0f2fe; color: #075985; border-color: #0284c7; }
+    .date { text-align: right; color: var(--vert); font-weight: 700; font-size: 1.15rem; }
+
+    @media (max-width: 900px) {
+      body { padding: 16px; }
+      .grille, .pied { grid-template-columns: 1fr; }
+      .centre { order: -1; padding: 20px; }
+      .date { text-align: center; }
+      .outils { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Gestion des ressources humaines</h1>
+
+  {% if messages %}<div class="messages">{% for m in messages %}
+    <p class="{% if m.tags == 'error' %}erreur{% else %}succes{% endif %}">{{ m }}</p>{% endfor %}</div>{% endif %}
+
+  <div class="grille">
+    <nav class="panneau" aria-label="Modules 1 à 3">
+      {% for c in gauche %}
+      <a class="carte-module{% if not c.actif %} inactif{% endif %}" href="{% url 'module' c.id %}"
+         {% if not c.actif %}aria-disabled="true" tabindex="-1" title="Accès non autorisé"{% endif %}>
+        <span class="picto">{% include "acces/_icone.html" with icone=c.icone %}</span>
+        <span class="libelle"><small>Module {{ c.id }}</small>{{ c.libelle }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <section class="centre">
+      <div class="logo-zone">
+        <img src="{% static 'acces/logo-lcde.png' %}" alt="Logo LCDE"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <div style="display:none">
+          <strong>Logo LCDE</strong><br>Emplacement du logo
+        </div>
+      </div>
+    </section>
+
+    <nav class="panneau" aria-label="Modules 4 à 6">
+      {% for c in droite %}
+      <a class="carte-module{% if not c.actif %} inactif{% endif %}" href="{% url 'module' c.id %}"
+         {% if not c.actif %}aria-disabled="true" tabindex="-1" title="Accès non autorisé"{% endif %}>
+        <span class="picto">{% include "acces/_icone.html" with icone=c.icone %}</span>
+        <span class="libelle"><small>Module {{ c.id }}</small>{{ c.libelle }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  <div class="pied">
+    <div class="outils">
+      <a class="outil{% if not parametrage.actif %} inactif{% endif %}" href="{% url 'profil' %}"
+         {% if not parametrage.actif %}aria-disabled="true" tabindex="-1" title="Réservé aux administrateurs"{% endif %}>
+        {% include "acces/_icone.html" with icone="settings" %}
+        Module {{ parametrage.id }} &middot; {{ parametrage.libelle }}
+      </a>
+      <a class="outil" href="{% url 'deconnexion' %}">
+        <span class="rond">{% include "acces/_icone.html" with icone="power" %}</span>
+        Quitter
+      </a>
+    </div>
+
+    <div class="session">
+      Session ouverte par <strong>{{ utilisateur.nom_user|upper }} {{ utilisateur.pren_user|upper }}</strong>
+      <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span>
+    </div>
+
+    {% now "l j F Y" as aujourdhui %}
+    <div class="date">{{ aujourdhui|capfirst }}</div>
+  </div>
+</body>
+</html>

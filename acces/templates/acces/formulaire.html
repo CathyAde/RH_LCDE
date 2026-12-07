@@ -1,0 +1,96 @@
+{% extends "acces/base.html" %}
+{# Règle Django : la balise « extends » doit être la toute première du fichier #}
+{% comment %}
+  formulaire.html - Gabarit générique pour tous les formulaires de saisie.
+  Il sert pour « Nouvel agent », « Modifier l'agent » et « Ajouter un membre » : la vue lui
+  donne le titre, le formulaire et l'adresse de retour.
+  Disposition : une seule colonne centrée, avec de l'espace entre les champs.
+  Variables reçues : titre, form, retour (NOM de l'adresse), retour_args (liste de paramètres éventuels).
+{% endcomment %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+{# Styles propres à cette page, placés ici pour marcher avec n'importe quelle version de base.html #}
+<style>
+  /* Le formulaire est centré et limité en largeur */
+  .formulaire { max-width: 560px; margin: 0 auto; }
+  .carte-form { padding: 28px 32px; }
+  /* Un champ = son étiquette au-dessus + sa zone de saisie en dessous */
+  .champ { margin-bottom: 22px; }
+  .champ > label { display: block; margin-bottom: 8px; font-weight: 600; }
+  /* Petite étoile rouge après l'étiquette d'un champ obligatoire (classe « requis » ajoutée plus bas) */
+  .champ.requis > label::after { content: " *"; color: #dc2626; }
+  /* Zones de saisie : pleine largeur, plus grandes et plus faciles à toucher */
+  .champ input[type="text"], .champ input[type="date"], .champ input[type="number"],
+  .champ input[type="email"], .champ textarea, .champ select {
+    width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid #c4cbd6;
+    border-radius: 8px; background: #fff; font-family: inherit; }
+  /* Champ actif : contour bleu pour voir où l'on écrit */
+  .champ input:focus, .champ select:focus, .champ textarea:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
+  /* Champ en erreur : bordure rouge (classe « a-erreur » ajoutée plus bas) */
+  .champ.a-erreur input, .champ.a-erreur select, .champ.a-erreur textarea { border-color: #dc2626; }
+  .champ .erreur { display: block; margin-top: 6px; font-size: .9rem; color: #b91c1c; }
+  /* Case à cocher : encadrée, la case à gauche de son texte */
+  .champ-case { display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb; }
+  .champ-case > label { margin: 0; }
+  .champ-case input { width: 18px; height: 18px; padding: 0; }
+  /* Bandeau rouge pour les erreurs qui concernent tout le formulaire */
+  .alerte { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; }
+  /* Boutons en bas, séparés du reste par un trait */
+  .boutons { display: flex; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+  .bouton-gris { background: #6b7280; }
+  .note { margin: 14px 0 0; font-size: .85rem; color: #6b7280; }
+</style>
+
+<div class="formulaire">
+  <h1>{{ titre }}</h1>
+
+  <form method="post" class="carte carte-form">
+    {# Jeton de sécurité obligatoire dans tout formulaire POST (protection contre les attaques CSRF) #}
+    {% csrf_token %}
+
+    {# Erreurs qui concernent le formulaire entier (ex. dates incohérentes) #}
+    {% if form.non_field_errors %}
+      <div class="alerte">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    {# On parcourt tous les champs du formulaire : un seul gabarit pour tous les formulaires #}
+    {% for champ in form %}
+    {% comment %}
+      Les classes CSS du champ changent selon son état :
+        requis     -> une étoile rouge s'ajoute à l'étiquette (champ obligatoire)
+        a-erreur   -> la bordure devient rouge (la saisie est refusée)
+        champ-case -> présentation spéciale des cases à cocher
+    {% endcomment %}
+    <div class="champ{% if champ.field.required %} requis{% endif %}{% if champ.errors %} a-erreur{% endif %}{% if champ.field.widget.input_type == 'checkbox' %} champ-case{% endif %}">
+      {% if champ.field.widget.input_type == 'checkbox' %}
+        {# Case à cocher : la case d'abord, puis son texte #}
+        {{ champ }}
+        <label for="{{ champ.id_for_label }}">{{ champ.label }}</label>
+      {% else %}
+        {# Étiquette écrite à la main (champ.label) pour éviter le « : » ajouté par défaut par Django #}
+        <label for="{{ champ.id_for_label }}">{{ champ.label }}</label>
+        {{ champ }}
+      {% endif %}
+      {# Messages d'erreur de CE champ (ex. « Ce champ est obligatoire ») #}
+      {% for erreur in champ.errors %}<span class="erreur">{{ erreur }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+
+    <div class="boutons">
+      <button type="submit">Enregistrer</button>
+      {% comment %}
+        Annuler : la vue donne le NOM de l'adresse (retour) et ses paramètres éventuels
+        (retour_args, une liste). {% url %} retrouve l'adresse à partir de ce nom.
+        retour_args.0 = le premier (et seul) paramètre, par exemple le matricule de l'agent.
+      {% endcomment %}
+      {% if retour_args %}
+        <a class="bouton bouton-gris" href="{% url retour retour_args.0 %}">Annuler</a>
+      {% else %}
+        <a class="bouton bouton-gris" href="{% url retour %}">Annuler</a>
+      {% endif %}
+    </div>
+    <p class="note">* champ obligatoire</p>
+  </form>
+</div>
+{% endblock %}

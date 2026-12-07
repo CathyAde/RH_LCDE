@@ -1,0 +1,59 @@
+{% extends "acces/base.html" %}
+{# Règle Django : la balise « extends » doit être la toute première du fichier #}
+{% comment %}
+  profil.html - Module 7 Paramétrage : gestion des accès aux modules.
+  Réservé aux administrateurs (contrôlé dans la vue « profil »).
+  Variables reçues : admin (l'administrateur connecté), matricule (celui saisi),
+  cible (l'utilisateur consulté ou None), lignes (la liste des modules avec 1/0), erreur.
+{% endcomment %}
+{% block titre %}Paramétrage{% endblock %}
+{% block contenu %}
+<h1>Module 7 - Paramétrage : accès aux modules</h1>
+{# Rappel de l'administrateur connecté, avec son badge de rôle #}
+<p class="muted">{{ admin.nom_user }} {{ admin.pren_user }}
+  <span class="badge role-{{ admin.type_user_id }}">{{ admin.role }}</span> -
+  <a href="{% url 'accueil' %}">Retour à l'accueil</a></p>
+
+{# Formulaire de recherche : method="get" place le matricule dans l'adresse (?matricule=0101) #}
+<form method="get">
+  <label for="matricule">Matricule de l'utilisateur</label>
+  {# value="{{ matricule }}" : réaffiche le dernier matricule saisi #}
+  <input id="matricule" name="matricule" maxlength="4" inputmode="numeric"
+         pattern="0[0-9]{3}" value="{{ matricule }}" placeholder="0101" required autofocus>
+  <button type="submit">Afficher</button>
+</form>
+{% if erreur %}<p class="erreur">{{ erreur }}</p>{% endif %}
+
+{# Le tableau ne s'affiche que si un utilisateur a été trouvé #}
+{% if cible %}
+<div class="carte">
+  <h2>{{ cible.nom_user }} {{ cible.pren_user }}
+    <span class="badge role-{{ cible.type_user_id }}">{{ cible.role }}</span></h2>
+  <p class="muted">{{ cible.fonction }} - {{ cible.direction }}</p>
+  <table>
+    <tr><th>Module</th><th>Accès</th><th></th></tr>
+    {# Une ligne du tableau par module #}
+    {% for ligne in lignes %}
+    <tr>
+      <td>{{ ligne.id }} - {{ ligne.libelle }}</td>
+      {# Pastille « etat-1 » (verte) ou « etat-0 » (rouge) selon la valeur 1 ou 0 #}
+      <td><span class="etat etat-{{ ligne.autorise }}">{{ ligne.autorise }}</span></td>
+      <td>
+        {# Chaque ligne a son propre mini-formulaire qui envoie la modification à la vue « modifier_acces » #}
+        <form method="post" action="{% url 'modifier_acces' %}">
+          {% csrf_token %}
+          {# Champs cachés : ce que la vue doit savoir pour faire la modification #}
+          <input type="hidden" name="matricule" value="{{ cible.id_user }}">
+          <input type="hidden" name="module" value="{{ ligne.id }}">
+          {# Si l'accès est à 1 on envoie 0 (retirer), sinon on envoie 1 (autoriser) #}
+          <input type="hidden" name="autorise" value="{% if ligne.autorise %}0{% else %}1{% endif %}">
+          <button type="submit">{% if ligne.autorise %}Retirer{% else %}Autoriser{% endif %}</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted">Le module 7 Paramétrage dépend du rôle : il est réservé aux administrateurs.</p>
+</div>
+{% endif %}
+{% endblock %}
