@@ -6,6 +6,8 @@ from django.urls import path
 
 from . import views, views_agents
 
+from . import views, views_agents, views_compte
+
 urlpatterns = [
     path("", views.connexion, name="connexion"),
     path("deconnexion/", views.deconnexion, name="deconnexion"),
@@ -13,6 +15,8 @@ urlpatterns = [
     path("module/<str:id_module>/", views.module, name="module"),
     path("profil/", views.profil, name="profil"),
     path("profil/modifier/", views.modifier_acces, name="modifier_acces"),
+    path("inscription/", views_compte.inscription, name="inscription"),
+    path("mot-de-passe/", views_compte.changer_mot_de_passe, name="changer_mot_de_passe"),
 
     # ---------- MODULE 1 : Agents et familles ----------
     # IMPORTANT : « agents/nouveau/ » doit être AVANT « agents/<str:id_agent>/ »,

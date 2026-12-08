@@ -267,3 +267,25 @@ class MembreFamille(AuditMixin):
 
     def __str__(self):
         return f"{self.nom_membre} {self.pren_membre} ({self.lien_parente})"
+
+# ===========================================================================
+# COMPTE : mot de passe d'un utilisateur (table T_COMPTE, script SQL 09)
+# ===========================================================================
+
+class Compte(AuditMixin):
+    """
+    Table T_COMPTE : le mot de passe (haché) d'un utilisateur.
+    OneToOneField + primary_key : un matricule ne peut avoir qu'UN SEUL compte.
+    """
+
+    user = models.OneToOneField(
+        User, db_column="ID_USER", primary_key=True, on_delete=models.CASCADE, related_name="compte"
+    )
+    mot_de_passe = models.CharField(db_column="MOT_DE_PASSE", max_length=255)
+
+    class Meta:
+        managed = False
+        db_table = "T_COMPTE"
+
+    def __str__(self):
+        return f"Compte {self.user_id}"

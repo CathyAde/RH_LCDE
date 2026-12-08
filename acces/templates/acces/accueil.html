@@ -33,23 +33,26 @@
       color: #1d6fd6; display: flex; align-items: center; justify-content: center; }
     .libelle small { display: block; font-size: 1em; }
 
-    .centre { border: 1px solid #86d39b; border-radius: 10px; background: #e5e7e9; padding: 40px;
+    .centre { border: 1px solid #86d39b; border-radius: 10px; background: #fff; padding: 40px;
       display: flex; align-items: center; justify-content: center; }
-    .logo-zone { width: 100%; max-width: 520px; aspect-ratio: 1.15; border: 3px dashed #8b8f99;
-      border-radius: 18px; background: #f1f2f4; display: flex; flex-direction: column;
+    .logo-zone { width: 100%; max-width: 520px; display: flex; flex-direction: column;
       align-items: center; justify-content: center; text-align: center; color: #6b7280; }
-    .logo-zone img { max-width: 90%; max-height: 90%; }
+    .logo-zone img { max-width: 100%; max-height: 420px; height: auto; }
     .logo-zone strong { font-size: 1.8rem; }
 
+    /* Boutons du bas : même disposition pour les trois (pastille ronde + libellé court) */
     .pied { align-items: center; margin-top: 16px; }
-    .outils { display: flex; align-items: flex-start; gap: 28px; }
+    .outils { display: flex; align-items: flex-start; gap: 20px; }
     .outil { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #4b5563;
-      text-decoration: none; font-size: .9rem; text-align: center; }
-    .outil svg { width: 40px; height: 40px; }
-    .outil.inactif { opacity: .4; filter: grayscale(1); pointer-events: none; cursor: not-allowed; }
-    .outil .rond { width: 56px; height: 56px; border-radius: 50%; background: #e5484d; color: #fff;
+      text-decoration: none; font-size: .85rem; text-align: center; }
+    .outil .rond { width: 52px; height: 52px; border-radius: 50%; background: #e5e7eb; color: #374151;
       display: flex; align-items: center; justify-content: center; }
-    .outil .rond svg { width: 28px; height: 28px; }
+    .outil:hover .rond { background: #d1d5db; }
+    .outil .rond svg { width: 26px; height: 26px; }
+    .outil .rond.rouge { background: #e5484d; color: #fff; }
+    .outil:hover .rond.rouge { background: #cf3a3f; }
+    .outil.inactif { opacity: .4; filter: grayscale(1); pointer-events: none; cursor: not-allowed; }
+
     .session { text-align: center; color: var(--vert); font-weight: 700; font-size: 1.15rem; }
     .session strong { color: #2a1fb0; }
     /* Badge du rôle : gris par défaut (tout rôle), puis couleur dédiée pour role-1 et role-2 */
@@ -87,7 +90,7 @@
 
     <section class="centre">
       <div class="logo-zone">
-        <img src="{% static 'acces/logo-lcde.png' %}" alt="Logo LCDE"
+        <img src="{% static 'acces/logo-lcde.jpeg' %}" alt="Logo LCDE"
              onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
         <div style="display:none">
           <strong>Logo LCDE</strong><br>Emplacement du logo
@@ -109,12 +112,16 @@
   <div class="pied">
     <div class="outils">
       <a class="outil{% if not parametrage.actif %} inactif{% endif %}" href="{% url 'profil' %}"
-         {% if not parametrage.actif %}aria-disabled="true" tabindex="-1" title="Réservé aux administrateurs"{% endif %}>
-        {% include "acces/_icone.html" with icone="settings" %}
-        Module {{ parametrage.id }} &middot; {{ parametrage.libelle }}
+         title="Module {{ parametrage.id }} - {{ parametrage.libelle }}"
+         {% if not parametrage.actif %}aria-disabled="true" tabindex="-1"{% endif %}>
+        <span class="rond">{% include "acces/_icone.html" with icone="settings" %}</span>
+        {{ parametrage.libelle }}
+      </a>
+      <a class="outil" href="{% url 'changer_mot_de_passe' %}" title="Changer mon mot de passe">
+        <span class="rond">{% include "acces/_icone.html" with icone="lock" %}</span>
       </a>
       <a class="outil" href="{% url 'deconnexion' %}">
-        <span class="rond">{% include "acces/_icone.html" with icone="power" %}</span>
+        <span class="rond rouge">{% include "acces/_icone.html" with icone="power" %}</span>
         Quitter
       </a>
     </div>

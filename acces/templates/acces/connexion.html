@@ -9,18 +9,15 @@
 {% block contenu %}
 <h1>Connexion</h1>
 <form method="post">
-  {# Jeton de sécurité obligatoire dans tout formulaire POST (protection contre les attaques CSRF) #}
   {% csrf_token %}
   <label for="matricule">Matricule</label>
-  {% comment %}
-    maxlength : 4 caractères maximum ; inputmode : clavier numérique sur téléphone ;
-    pattern : le navigateur refuse tout ce qui n'est pas « 0 + 3 chiffres » ;
-    required : champ obligatoire ; autofocus : curseur placé dans ce champ à l'ouverture
-  {% endcomment %}
   <input id="matricule" name="matricule" maxlength="4" inputmode="numeric"
          pattern="0[0-9]{3}" placeholder="0080" required autofocus>
-  <button type="submit">Valider</button>
+  <label for="mot_de_passe" style="margin-top:12px">Mot de passe</label>
+  <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required>
+  <p><button type="submit">Valider</button></p>
 </form>
+<p><a href="{% url 'inscription' %}">Créer mon compte</a></p>
 
 {# Message d'erreur éventuel (format invalide, matricule inconnu) #}
 {% if erreur %}<p class="erreur">{{ erreur }}</p>{% endif %}

@@ -20,8 +20,9 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .models import Acces, Module, User
+from .models import Acces, Compte, Module, User
 
+from django.contrib.auth.hashers import check_password
 # ---------------------------------------------------------------------------
 # CONSTANTES
 # ---------------------------------------------------------------------------
@@ -135,27 +136,32 @@ def _retour_profil(matricule):
 # ---------------------------------------------------------------------------
 
 def connexion(request):
-    """Saisie du matricule -> affiche nom, prénom, RÔLE, fonction et direction."""
+    """Saisie du matricule + mot de passe -> affiche nom, prénom, RÔLE, fonction et direction."""
     utilisateur, erreur = None, None
 
-    # POST = le formulaire vient d'être envoyé ; GET = la page est simplement ouverte.
     if request.method == "POST":
-        # .strip() enlève les espaces au début et à la fin de ce qui a été saisi
         matricule = request.POST.get("matricule", "").strip()
+        mot_de_passe = request.POST.get("mot_de_passe", "")
         if not MATRICULE_RE.match(matricule):
-            erreur = MSG_FORMAT                      # format invalide
+            erreur = MSG_FORMAT
         else:
-            utilisateur = _trouver(matricule)
-            if utilisateur is None:
-                erreur = "Matricule inconnu."        # format valide mais absent de la base
+            candidat = _trouver(matricule)
+            if candidat is None:
+                erreur = "Matricule inconnu."
             else:
-                # Connexion réussie : on mémorise le matricule dans la session
-                request.session["matricule"] = matricule
+                compte = Compte.objects.filter(pk=matricule).first()
+                if compte is None:
+                    erreur = "Aucun compte pour ce matricule : créez-le d'abord (Créer mon compte)."
+                elif not check_password(mot_de_passe, compte.mot_de_passe):
+                    erreur = "Mot de passe incorrect."
+                else:
+                    # Nouvel identifiant de session à chaque connexion (sécurité)
+                    request.session.cycle_key()
+                    request.session["matricule"] = matricule
+                    utilisateur = candidat
     else:
-        # Page ouverte sans formulaire : si une session existe déjà, on l'affiche
         utilisateur = _utilisateur_connecte(request)
 
-    # render : remplit le template avec ces données (le « contexte ») et renvoie la page
     return render(request, "acces/connexion.html", {"utilisateur": utilisateur, "erreur": erreur})
 
 
