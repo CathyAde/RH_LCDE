@@ -1,28 +1,43 @@
 {% extends "acces/base.html" %}
 {# Règle Django : la balise « extends » doit être la toute première du fichier #}
 {% comment %}
-  connexion.html - Écran de connexion : saisie du matricule, puis affichage
+  connexion.html - Écran de connexion : saisie du matricule et du mot de passe, puis affichage
   du nom, du prénom, du RÔLE, de la fonction et de la direction.
+  Une fois connecté, le formulaire disparaît : il ne reste que la fiche de l'utilisateur.
   Variables reçues de la vue « connexion » : utilisateur (ou None) et erreur (ou None).
 {% endcomment %}
 {% block titre %}Connexion{% endblock %}
 {% block contenu %}
 <h1>Connexion</h1>
+
+{# Formulaire visible seulement si personne n'est connecté #}
+{% if not utilisateur %}
 <form method="post">
+  {# Jeton de sécurité obligatoire dans tout formulaire POST (protection contre les attaques CSRF) #}
   {% csrf_token %}
   <label for="matricule">Matricule</label>
+  {% comment %}
+    maxlength : 4 caractères maximum ; inputmode : clavier numérique sur téléphone ;
+    pattern : le navigateur refuse tout ce qui n'est pas « 0 + 3 chiffres » ;
+    required : champ obligatoire ; autofocus : curseur placé dans ce champ à l'ouverture
+  {% endcomment %}
   <input id="matricule" name="matricule" maxlength="4" inputmode="numeric"
          pattern="0[0-9]{3}" placeholder="0080" required autofocus>
   <label for="mot_de_passe" style="margin-top:12px">Mot de passe</label>
   <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required>
-  <p><button type="submit">Valider</button></p>
+  <p>
+    <button type="submit">OK</button>
+    <a class="bouton" style="background:#6b7280" href="{% url 'changer_mot_de_passe' %}">Changer le mot de passe</a>
+    <a class="bouton" style="background:#dc2626" href="{% url 'deconnexion' %}">Quitter</a>
+  </p>
 </form>
 <p><a href="{% url 'inscription' %}">Créer mon compte</a></p>
 
-{# Message d'erreur éventuel (format invalide, matricule inconnu) #}
+{# Message d'erreur éventuel (format invalide, matricule inconnu, mot de passe incorrect) #}
 {% if erreur %}<p class="erreur">{{ erreur }}</p>{% endif %}
+{% endif %}
 
-{# Ce bloc ne s'affiche que si un utilisateur a été trouvé #}
+{# Ce bloc ne s'affiche que si un utilisateur est connecté #}
 {% if utilisateur %}
 <div class="carte">
   <h2>{{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
