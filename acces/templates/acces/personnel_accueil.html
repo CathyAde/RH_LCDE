@@ -1,0 +1,35 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  personnel_accueil.html - Module 2 : les 12 sous-parties de la gestion du personnel.
+  Variables reçues de la vue « personnel_accueil » : utilisateur, cartes (id, libelle, icone, nb).
+{% endcomment %}
+{% block titre %}Gestion du personnel{% endblock %}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>
+  main { max-width: 1000px; }
+  svg { width: 24px; height: 24px; }
+  .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+  .carte-type { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 12px;
+    background: linear-gradient(180deg, #3db0fa, #1b84e5); color: #fff; text-decoration: none;
+    font-weight: 700; text-transform: uppercase; line-height: 1.25; }
+  .carte-type:hover { filter: brightness(1.08); }
+  .carte-type .picto { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 10px; background: #fff;
+    color: #1d6fd6; display: flex; align-items: center; justify-content: center; }
+  .carte-type small { display: block; font-weight: 400; text-transform: none; opacity: .9; }
+</style>{% endblock %}
+{% block contenu %}
+<h1>Module 2 - Gestion du personnel</h1>
+<p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+  <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span> -
+  <a href="{% url 'accueil' %}">Retour à l'accueil</a></p>
+
+<div class="cartes">
+  {% for c in cartes %}
+  <a class="carte-type" href="{% url 'mouvements_liste' c.id %}">
+    <span class="picto">{% include "acces/_icone.html" with icone=c.icone %}</span>
+    <span>{{ c.libelle }}<small>{{ c.nb }} enregistrement{{ c.nb|pluralize }}</small></span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

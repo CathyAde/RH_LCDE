@@ -69,7 +69,7 @@ def _enregistrer(formulaire, utilisateur):
 
 @module1_requis
 def agents_liste(request, utilisateur):
-    """Liste des agents ; la zone de recherche filtre sur matricule, nom ou prénom."""
+    """Écran du module 1 : recherche d'un agent par matricule, nom ou prénom (pas de liste complète)."""
     q = request.GET.get("q", "").strip()
     # select_related : charge direction et fonction en même temps (évite une requête par ligne)
     agents = Agent.objects.select_related("direction", "fonction")
@@ -78,6 +78,9 @@ def agents_liste(request, utilisateur):
         agents = agents.filter(
             Q(id_agent__icontains=q) | Q(nom_agent__icontains=q) | Q(pren_agent__icontains=q)
         )
+    else:
+        # Pas de liste complète à l'ouverture du module : des agents ne s'affichent qu'après une recherche
+        agents = agents.none()
     return render(
         request, "acces/agents_liste.html", {"utilisateur": utilisateur, "agents": agents, "q": q}
     )

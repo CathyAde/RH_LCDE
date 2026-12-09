@@ -1,0 +1,217 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  utilisateurs_liste.html - Super administrateur : liste des utilisateurs, chiffres clés,
+  création, modification et réinitialisation de compte.
+  Variables reçues de la vue « utilisateurs_liste » : utilisateur, utilisateurs, q, stats.
+  Design : on garde le vert et le bleu de l'accueil, mais avec des cartes plus sobres
+  et un tableau plus lisible (avatar, infos regroupées, boutons d'action compacts).
+{% endcomment %}
+{% block titre %}Utilisateurs{% endblock %}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>
+  /* Variables CSS : on change une couleur ici et elle change partout dans la page */
+  :root {
+    --vert: #16a34a;
+    --bleu: #1b84e5;
+    --bleu-clair: #e8f3fd;
+    --gris-texte: #475569;
+    --gris-bord: #e2e8f0;
+    --gris-fond: #f8fafc;
+    --rouge: #dc2626;
+  }
+
+  main { max-width: 1180px; }
+
+  /* ---------- En-tête : titre à gauche, session à droite ---------- */
+  /* Aligné à gauche : sur une page de gestion, on lit de gauche à droite en partant du titre */
+  .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 4px; }
+  .entete h1 { margin: 0; color: var(--vert); font-size: clamp(1.3rem, 2.4vw, 1.8rem); letter-spacing: -.01em; }
+  .session { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  /* ---------- Chiffres clés ---------- */
+  /* Une couleur par type de chiffre (liseré à gauche) : on repère « problème » (rouge/orange) d'un coup d'œil */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
+  .stat {
+    --accent: var(--bleu);
+    background: #fff; border: 1px solid var(--gris-bord); border-left: 4px solid var(--accent);
+    border-radius: 10px; padding: 12px 16px;
+  }
+  .stat strong { display: block; font-size: 1.7rem; line-height: 1.15; color: #0f172a; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .88rem; color: var(--gris-texte); }
+  .stat-admin { --accent: #7c3aed; }
+  .stat-compte { --accent: var(--vert); }
+  .stat-sans { --accent: #f59e0b; }
+  .stat-inactif { --accent: var(--rouge); }
+
+  /* ---------- Barre de recherche ---------- */
+  .barre {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;
+    background: var(--gris-fond); border: 1px solid var(--gris-bord); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  .barre .champ-q { flex: 1 1 260px; }
+  .barre label { display: block; font-size: .85rem; color: var(--gris-texte); margin-bottom: 4px; }
+  .barre input { width: 100%; box-sizing: border-box; }
+  /* Pousse « Nouvel utilisateur » à droite quand il y a la place */
+  .barre .bouton-nouveau { margin-left: auto; }
+  .bouton-gris { background: #6b7280; }
+
+  /* ---------- Tableau ---------- */
+  .carte { padding: 0; overflow: hidden; }
+  .carte-entete { padding: 12px 16px; border-bottom: 1px solid var(--gris-bord); }
+  .carte-entete p { margin: 0; }
+  /* Le tableau défile horizontalement sur petit écran au lieu de casser la mise en page */
+  .tableau-defile { overflow-x: auto; }
+  .tableau-defile table { width: 100%; min-width: 880px; border-collapse: collapse; }
+  .tableau-defile th {
+    position: sticky; top: 0; background: var(--gris-fond); color: var(--gris-texte);
+    font-size: .85rem; font-weight: 600; text-align: left; padding: 10px 14px;
+    border-bottom: 1px solid var(--gris-bord);
+  }
+  .tableau-defile td { padding: 12px 14px; border-bottom: 1px solid var(--gris-bord); vertical-align: middle; }
+  .tableau-defile tbody tr:last-child td { border-bottom: 0; }
+  .tableau-defile tbody tr:hover { background: var(--bleu-clair); }
+  /* Utilisateur désactivé : ligne grisée, mais toujours lisible (0.55 était trop pâle sur le texte) */
+  .tableau-defile tr.inactif td { opacity: .6; }
+  .tableau-defile tr.inactif .actions { opacity: 1; }
+
+  .matricule { font-variant-numeric: tabular-nums; font-weight: 600; color: #0f172a; }
+
+  /* Avatar avec les initiales : repère visuel rapide pour retrouver une personne */
+  .identite { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    flex: none; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--bleu-clair); color: #1565c0; font-weight: 700; font-size: .85rem;
+  }
+  .identite b { display: block; line-height: 1.2; }
+
+  /* Fonction et direction regroupées dans une seule colonne : moins de colonnes, moins de défilement */
+  .poste small { display: block; color: var(--gris-texte); }
+
+  /* ---------- Boutons d'action ---------- */
+  /* Boutons « contour » : discrets au repos, pour ne pas crier 8 fois « Réinitialiser » dans la page */
+  .actions { white-space: nowrap; }
+  .actions form { display: inline; }
+  .actions .btn-s {
+    display: inline-block; box-sizing: border-box; cursor: pointer;
+    font: inherit; font-size: .82rem; line-height: 1.2; text-decoration: none;
+    padding: 5px 10px; margin: 2px 4px 2px 0; border-radius: 6px;
+    background: #fff; color: var(--bleu); border: 1px solid #b6d8f8;
+  }
+  .actions .btn-s:hover { background: var(--bleu-clair); }
+  /* Action destructive : rouge, et seulement en contour pour éviter les clics par réflexe */
+  .actions .btn-danger { color: var(--rouge); border-color: #fecaca; }
+  .actions .btn-danger:hover { background: #fef2f2; }
+
+  /* Focus clavier visible (accessibilité) */
+  .actions .btn-s:focus-visible, .barre input:focus-visible, .barre a:focus-visible, .barre button:focus-visible {
+    outline: 2px solid var(--bleu); outline-offset: 2px;
+  }
+
+  /* ---------- État vide ---------- */
+  .vide { text-align: center; padding: 36px 16px !important; color: var(--gris-texte); }
+  .vide strong { display: block; color: #0f172a; margin-bottom: 4px; }
+</style>{% endblock %}
+{% block contenu %}
+<div class="entete">
+  <h1>Gestion des utilisateurs</h1>
+  <p class="muted session">{{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+    <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span>
+    <a href="{% url 'accueil' %}">Retour à l'accueil</a></p>
+</div>
+
+{# Chiffres clés : le texte de chaque carte décrit le chiffre en langage simple #}
+<div class="stats">
+  <div class="stat"><strong>{{ stats.total }}</strong><span>Utilisateurs</span></div>
+  <div class="stat stat-admin"><strong>{{ stats.admins }}</strong><span>Administrateurs</span></div>
+  <div class="stat stat-compte"><strong>{{ stats.comptes }}</strong><span>Comptes créés</span></div>
+  <div class="stat stat-sans"><strong>{{ stats.sans_compte }}</strong><span>Sans compte</span></div>
+  <div class="stat stat-inactif"><strong>{{ stats.inactifs }}</strong><span>Désactivés</span></div>
+</div>
+
+{# method="get" : la recherche se retrouve dans l'adresse (?q=dupont) #}
+<form method="get" class="barre">
+  <div class="champ-q">
+    <label for="q">Rechercher (matricule, nom ou prénom)</label>
+    <input id="q" name="q" value="{{ q }}" placeholder="ex. 0101 ou Moukala">
+  </div>
+  <button type="submit">Rechercher</button>
+  {% if q %}<a class="bouton bouton-gris" href="{% url 'utilisateurs_liste' %}">Effacer</a>{% endif %}
+  <a class="bouton bouton-nouveau" href="{% url 'utilisateur_creer' %}">+ Nouvel utilisateur</a>
+</form>
+
+<div class="carte">
+  <div class="carte-entete">
+    <p class="muted">{{ utilisateurs|length }} utilisateur{{ utilisateurs|length|pluralize }}{% if q %} pour « {{ q }} »{% endif %}</p>
+  </div>
+  <div class="tableau-defile">
+    <table>
+      <thead>
+        <tr><th>Matricule</th><th>Utilisateur</th><th>Rôle</th><th>Poste</th><th>Compte</th><th>Statut</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for u in utilisateurs %}
+        <tr{% if not u.actif %} class="inactif"{% endif %}>
+          <td class="matricule">{{ u.id_user }}</td>
+          <td>
+            <div class="identite">
+              {# slice:":1" prend la première lettre ; |upper la met en majuscule #}
+              <span class="avatar" aria-hidden="true">{{ u.nom_user|slice:":1"|upper }}{{ u.pren_user|slice:":1"|upper }}</span>
+              <b>{{ u.nom_user }} {{ u.pren_user }}</b>
+            </div>
+          </td>
+          <td><span class="badge role-{{ u.type_user_id }}">{{ u.role }}</span></td>
+          {# Fonction en gras, direction en dessous en plus petit #}
+          <td class="poste">{{ u.fonction }}<small>{{ u.direction }}</small></td>
+          {# Pastille verte « Oui » ou rouge « Non » (mêmes couleurs que l'écran des accès) #}
+          <td>{% if u.a_compte %}<span class="etat etat-1">Oui</span>{% else %}<span class="etat etat-0">Non</span>{% endif %}</td>
+          <td>{% if u.actif %}<span class="etat etat-1">Actif</span>{% else %}<span class="etat etat-0">Désactivé</span>{% endif %}</td>
+          <td class="actions">
+            {% if u.est_super_admin %}
+              <span class="muted">-</span>
+            {% else %}
+              <a class="btn-s" href="{% url 'utilisateur_modifier' u.id_user %}">Modifier</a>
+              {% if u.a_compte %}
+              {# La réinitialisation passe par un formulaire POST + jeton csrf, avec confirmation #}
+              <form method="post" action="{% url 'utilisateur_reinitialiser' u.id_user %}"
+                    onsubmit="return confirm('Réinitialiser le compte de {{ u.id_user }} ? Son mot de passe sera effacé.');">
+                {% csrf_token %}
+                <button type="submit" class="btn-s">Réinitialiser</button>
+              </form>
+              {% endif %}
+              {# Désactiver / réactiver : rien n'est effacé #}
+              <form method="post" action="{% url 'utilisateur_basculer' u.id_user %}"
+                    onsubmit="return confirm('{% if u.actif %}Désactiver{% else %}Réactiver{% endif %} l\'utilisateur {{ u.id_user }} ?');">
+                {% csrf_token %}
+                <button type="submit" class="btn-s">{% if u.actif %}Désactiver{% else %}Réactiver{% endif %}</button>
+              </form>
+              {# Suppression : seulement pour un utilisateur qui n'a jamais créé de compte #}
+              {% if not u.a_compte %}
+              <form method="post" action="{% url 'utilisateur_supprimer' u.id_user %}"
+                    onsubmit="return confirm('Supprimer définitivement l\'utilisateur {{ u.id_user }} ?');">
+                {% csrf_token %}
+                <button type="submit" class="btn-s btn-danger">Supprimer</button>
+              </form>
+              {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        {# État vide : on dit quoi faire ensuite, au lieu d'un simple « rien trouvé » #}
+        <tr><td colspan="7" class="vide">
+          {% if q %}
+            <strong>Aucun résultat pour « {{ q }} »</strong>
+            Vérifiez l'orthographe ou cliquez sur « Effacer » pour revoir tous les utilisateurs.
+          {% else %}
+            <strong>Aucun utilisateur pour le moment</strong>
+            Cliquez sur « + Nouvel utilisateur » pour créer le premier.
+          {% endif %}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

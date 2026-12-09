@@ -4,9 +4,7 @@ Pas de « app_name » : views.py et les templates utilisent des noms sans préfi
 """
 from django.urls import path
 
-from . import views, views_agents
-
-from . import views, views_agents, views_compte
+from . import views, views_agents, views_compte, views_personnel, views_superadmin
 
 urlpatterns = [
     path("", views.connexion, name="connexion"),
@@ -15,6 +13,8 @@ urlpatterns = [
     path("module/<str:id_module>/", views.module, name="module"),
     path("profil/", views.profil, name="profil"),
     path("profil/modifier/", views.modifier_acces, name="modifier_acces"),
+
+    # ---------- Compte : inscription et mot de passe ----------
     path("inscription/", views_compte.inscription, name="inscription"),
     path("mot-de-passe/", views_compte.changer_mot_de_passe, name="changer_mot_de_passe"),
 
@@ -31,4 +31,31 @@ urlpatterns = [
         views_agents.membre_supprimer,
         name="membre_supprimer",
     ),
+
+    # ---------- MODULE 2 : Gestion du personnel ----------
+    path("personnel/", views_personnel.personnel_accueil, name="personnel_accueil"),
+    path("personnel/<str:id_type>/", views_personnel.mouvements_liste, name="mouvements_liste"),
+    path("personnel/<str:id_type>/nouveau/", views_personnel.mouvement_creer, name="mouvement_creer"),
+    path(
+        "personnel/<str:id_type>/<int:id_mouvement>/modifier/",
+        views_personnel.mouvement_modifier,
+        name="mouvement_modifier",
+    ),
+    path(
+        "personnel/<str:id_type>/<int:id_mouvement>/supprimer/",
+        views_personnel.mouvement_supprimer,
+        name="mouvement_supprimer",
+    ),
+
+    # ---------- SUPER ADMINISTRATEUR : gestion des utilisateurs ----------
+    path("utilisateurs/", views_superadmin.utilisateurs_liste, name="utilisateurs_liste"),
+    path("utilisateurs/nouveau/", views_superadmin.utilisateur_creer, name="utilisateur_creer"),
+    path("utilisateurs/<str:id_user>/modifier/", views_superadmin.utilisateur_modifier, name="utilisateur_modifier"),
+    path(
+        "utilisateurs/<str:id_user>/reinitialiser/",
+        views_superadmin.utilisateur_reinitialiser,
+        name="utilisateur_reinitialiser",
+    ),
+    path("utilisateurs/<str:id_user>/basculer/", views_superadmin.utilisateur_basculer, name="utilisateur_basculer"),
+    path("utilisateurs/<str:id_user>/supprimer/", views_superadmin.utilisateur_supprimer, name="utilisateur_supprimer"),
 ]

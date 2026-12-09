@@ -14,6 +14,7 @@ from functools import wraps
 from urllib.parse import quote
 
 from django.contrib import messages
+from django.contrib.auth.hashers import check_password
 from django.db import Error, connection
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -22,7 +23,6 @@ from django.views.decorators.http import require_POST
 
 from .models import Acces, Compte, Module, User
 
-from django.contrib.auth.hashers import check_password
 # ---------------------------------------------------------------------------
 # CONSTANTES
 # ---------------------------------------------------------------------------
@@ -82,7 +82,12 @@ def _utilisateur_connecte(request):
     on y a rangé le matricule au moment de la connexion.
     """
     matricule = request.session.get("matricule")
-    return _trouver(matricule) if matricule else None
+    utilisateur = _trouver(matricule) if matricule else None
+    # Un utilisateur désactivé perd sa session dès sa prochaine action
+    if utilisateur is not None and not utilisateur.actif:
+        request.session.flush()
+        return None
+    return utilisateur
 
 
 def connecte_requis(vue):
@@ -148,6 +153,8 @@ def connexion(request):
             candidat = _trouver(matricule)
             if candidat is None:
                 erreur = "Matricule inconnu."
+            elif not candidat.actif:
+                erreur = "Ce compte est désactivé. Contactez l'administrateur."
             else:
                 compte = Compte.objects.filter(pk=matricule).first()
                 if compte is None:
@@ -233,6 +240,10 @@ def module(request, utilisateur, id_module):
     # Module 1 : il a ses propres écrans (voir views_agents.py)
     if id_module == "1":
         return redirect("agents_liste")
+
+    # Module 2 : il a ses propres écrans (voir views_personnel.py)
+    if id_module == "2":
+        return redirect("personnel_accueil")
 
     libelle, _ = MODULES[id_module]  # « _ » = valeur ignorée (ici l'icône)
     return render(

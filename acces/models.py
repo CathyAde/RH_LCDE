@@ -11,12 +11,13 @@ de « managed = False » dans la classe Meta de chaque modèle.
 from django.db import models
 
 # Codes de la table T_TYPE_USER (les rôles) :
-#   1 = Administrateur, 2 = Utilisateur
+#   0 = Super administrateur, 1 = Administrateur, 2 = Utilisateur
+ROLE_SUPER_ADMIN = "0"
 ROLE_ADMIN = "1"
 ROLE_UTILISATEUR = "2"
 # Codes des rôles qui ont les droits d'administration (module 7).
-# Pour ajouter un super admin, mets son code ici, par ex. ("0", "1")
-ROLES_ADMIN = ("1",)
+# Le super administrateur a aussi les droits d'un administrateur.
+ROLES_ADMIN = ("0", "1")
 
 
 class AuditMixin(models.Model):
@@ -113,6 +114,8 @@ class User(AuditMixin):
     )
     nom_user = models.CharField(db_column="NOM_USER", max_length=100)
     pren_user = models.CharField(db_column="PREN_USER", max_length=100)
+    # Vrai (1) : l'utilisateur peut se connecter ; Faux (0) : compte désactivé (script SQL 12)
+    actif = models.BooleanField(db_column="ACTIF", default=True)
 
     class Meta:
         managed = False
@@ -123,6 +126,11 @@ class User(AuditMixin):
     def est_admin(self):
         """Vrai si le rôle de l'utilisateur fait partie de ROLES_ADMIN."""
         return self.type_user_id in ROLES_ADMIN
+
+    @property
+    def est_super_admin(self):
+        """Vrai pour le super administrateur (celui qui crée les administrateurs et les utilisateurs)."""
+        return self.type_user_id == ROLE_SUPER_ADMIN
 
     @property
     def role(self):
@@ -268,6 +276,7 @@ class MembreFamille(AuditMixin):
     def __str__(self):
         return f"{self.nom_membre} {self.pren_membre} ({self.lien_parente})"
 
+
 # ===========================================================================
 # COMPTE : mot de passe d'un utilisateur (table T_COMPTE, script SQL 09)
 # ===========================================================================
@@ -289,3 +298,64 @@ class Compte(AuditMixin):
 
     def __str__(self):
         return f"Compte {self.user_id}"
+
+
+# ===========================================================================
+# MODULE 2 : GESTION DU PERSONNEL  (tables créées par le script SQL 10)
+# À COLLER À LA FIN de models.py
+# ===========================================================================
+
+class TypeMouvement(AuditMixin):
+    """Table T_TYPE_MOUVEMENT : les 12 types (congés, détachements, mutations...)."""
+
+    id_type_mouvement = models.CharField(db_column="ID_TYPE_MOUVEMENT", max_length=2, primary_key=True)
+    libelle_type_mouvement = models.CharField(
+        db_column="LIBELLE_TYPE_MOUVEMENT", max_length=100, unique=True
+    )
+
+    class Meta:
+        managed = False
+        db_table = "T_TYPE_MOUVEMENT"
+        ordering = ["id_type_mouvement"]
+
+    def __str__(self):
+        return self.libelle_type_mouvement
+
+
+class Mouvement(AuditMixin):
+    """Table T_MOUVEMENT : un événement de la carrière d'un agent (un type, une période, une décision)."""
+
+    id_mouvement = models.AutoField(db_column="ID_MOUVEMENT", primary_key=True)
+    agent = models.ForeignKey(
+        Agent, db_column="ID_AGENT", on_delete=models.PROTECT, related_name="mouvements"
+    )
+    type_mouvement = models.ForeignKey(
+        TypeMouvement, db_column="ID_TYPE_MOUVEMENT", on_delete=models.PROTECT, related_name="mouvements"
+    )
+    date_debut = models.DateField(db_column="DATE_DEBUT")
+    date_fin = models.DateField(db_column="DATE_FIN", null=True, blank=True)
+    num_decision = models.CharField(db_column="NUM_DECISION", max_length=50, null=True, blank=True)
+    date_decision = models.DateField(db_column="DATE_DECISION", null=True, blank=True)
+    motif = models.CharField(db_column="MOTIF", max_length=300, null=True, blank=True)
+    observations = models.CharField(db_column="OBSERVATIONS", max_length=1000, null=True, blank=True)
+    # Colonnes propres à certains types : mutations (directions), nominations (fonction)
+    direction_origine = models.ForeignKey(
+        Direction, db_column="ID_DIRECTION_ORIGINE", on_delete=models.PROTECT,
+        null=True, blank=True, related_name="mutations_origine",
+    )
+    direction_destination = models.ForeignKey(
+        Direction, db_column="ID_DIRECTION_DESTINATION", on_delete=models.PROTECT,
+        null=True, blank=True, related_name="mutations_destination",
+    )
+    fonction_nouvelle = models.ForeignKey(
+        Fonction, db_column="ID_FONCTION_NOUVELLE", on_delete=models.PROTECT,
+        null=True, blank=True, related_name="nominations",
+    )
+
+    class Meta:
+        managed = False
+        db_table = "T_MOUVEMENT"
+        ordering = ["-date_debut", "-id_mouvement"]  # le plus récent d'abord
+
+    def __str__(self):
+        return f"{self.type_mouvement} - {self.agent_id} ({self.date_debut})"

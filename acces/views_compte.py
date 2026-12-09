@@ -23,6 +23,8 @@ def inscription(request):
         utilisateur = _trouver(matricule)
         if utilisateur is None:
             formulaire.add_error("matricule", "Matricule inconnu.")
+        elif not utilisateur.actif:
+            formulaire.add_error("matricule", "Ce compte est désactivé. Contactez l'administrateur.")
         elif Compte.objects.filter(pk=matricule).exists():
             formulaire.add_error("matricule", "Un compte existe déjà pour ce matricule.")
         else:

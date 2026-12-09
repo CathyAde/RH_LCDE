@@ -4,10 +4,13 @@
   agents_liste.html - Module 1 : liste des agents avec recherche.
   Variables reçues de la vue « agents_liste » : utilisateur, agents (la liste), q (le texte recherché).
 {% endcomment %}
+
+{# Chaque « block » ne doit apparaître qu'UNE seule fois dans un fichier, sinon Django plante #}
 {% block titre %}Agents{% endblock %}
 {# Cette page contient un tableau : on la veut plus large que la connexion #}
 {% block largeur %}large{% endblock %}
 {% block style_page %}<style>main { max-width: 960px; }</style>{% endblock %}
+
 {% block contenu %}
 <h1>Module 1 - Agents et familles</h1>
 <p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
@@ -26,7 +29,7 @@
 
 <div class="carte">
   {# |length : nombre d'agents trouvés ; |pluralize ajoute le « s » s'il y en a plusieurs #}
-  <p class="muted">{{ agents|length }} agent{{ agents|length|pluralize }}</p>
+  <p class="muted">{{ agents|length }} agent{{ agents|length|pluralize }} dans le système</p>
   <table>
     <tr><th>Matricule</th><th>Nom et prénom</th><th>Direction</th><th>Fonction</th><th></th></tr>
     {# {% for ... empty %} : la partie « empty » s'affiche quand la liste est vide #}
@@ -39,7 +42,7 @@
       <td><a href="{% url 'agent_fiche' a.id_agent %}">Voir la fiche</a></td>
     </tr>
     {% empty %}
-    <tr><td colspan="5" class="muted">Aucun agent trouvé.</td></tr>
+    <tr><td colspan="5" class="muted">{% if q %}Aucun agent trouvé.{% else %}Saisissez un matricule, un nom ou un prénom pour rechercher un agent.{% endif %}</td></tr>
     {% endfor %}
   </table>
 </div>

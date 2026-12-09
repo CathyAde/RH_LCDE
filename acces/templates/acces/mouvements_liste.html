@@ -1,0 +1,63 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  mouvements_liste.html - Module 2 : liste des enregistrements d'un type (ex. les mutations).
+  Variables reçues de la vue « mouvements_liste » : utilisateur, type_mvt, mouvements, q.
+{% endcomment %}
+{% block titre %}{{ type_mvt.libelle_type_mouvement }}{% endblock %}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>main { max-width: 1100px; }</style>{% endblock %}
+{% block contenu %}
+<h1>Module 2 - {{ type_mvt.libelle_type_mouvement }}</h1>
+<p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+  <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span> -
+  <a href="{% url 'personnel_accueil' %}">Retour au module 2</a></p>
+
+{# method="get" : la recherche se retrouve dans l'adresse (?q=dupont) #}
+<form method="get">
+  <label for="q">Rechercher (matricule, nom ou prénom de l'agent)</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="ex. 0080 ou Dupont">
+  <button type="submit">Rechercher</button>
+  {% if q %}<a href="{% url 'mouvements_liste' type_mvt.id_type_mouvement %}">Effacer</a>{% endif %}
+  <a class="bouton" href="{% url 'mouvement_creer' type_mvt.id_type_mouvement %}">+ Nouveau</a>
+</form>
+
+<div class="carte">
+  <p class="muted">{{ mouvements|length }} enregistrement{{ mouvements|length|pluralize }}</p>
+  <table>
+    <tr>
+      <th>Agent</th><th>Début</th><th>Fin</th><th>Décision</th><th>Motif</th>
+      {# Colonnes propres à certains types : 09 = mutations, 10 = nominations #}
+      {% if type_mvt.id_type_mouvement == "09" %}<th>Direction d'origine</th><th>Nouvelle direction</th>{% endif %}
+      {% if type_mvt.id_type_mouvement == "10" %}<th>Nouvelle fonction</th>{% endif %}
+      <th></th>
+    </tr>
+    {% for m in mouvements %}
+    <tr>
+      <td><a href="{% url 'agent_fiche' m.agent.id_agent %}">{{ m.agent.id_agent }}</a>
+        {{ m.agent.nom_agent }} {{ m.agent.pren_agent }}</td>
+      <td>{{ m.date_debut|date:"d/m/Y" }}</td>
+      <td>{{ m.date_fin|date:"d/m/Y"|default:"-" }}</td>
+      <td>{{ m.num_decision|default:"-" }}{% if m.date_decision %} du {{ m.date_decision|date:"d/m/Y" }}{% endif %}</td>
+      <td>{{ m.motif|default:"-" }}</td>
+      {% if type_mvt.id_type_mouvement == "09" %}
+        <td>{{ m.direction_origine|default:"-" }}</td><td>{{ m.direction_destination|default:"-" }}</td>
+      {% endif %}
+      {% if type_mvt.id_type_mouvement == "10" %}<td>{{ m.fonction_nouvelle|default:"-" }}</td>{% endif %}
+      <td>
+        <a href="{% url 'mouvement_modifier' type_mvt.id_type_mouvement m.id_mouvement %}">Modifier</a>
+        {# La suppression passe par un formulaire POST (jamais par un simple lien) + jeton csrf obligatoire #}
+        <form method="post" style="display:inline"
+              action="{% url 'mouvement_supprimer' type_mvt.id_type_mouvement m.id_mouvement %}"
+              onsubmit="return confirm('Supprimer cet enregistrement ?');">
+          {% csrf_token %}
+          <button type="submit">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="9" class="muted">Aucun enregistrement.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
