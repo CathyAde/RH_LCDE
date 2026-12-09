@@ -24,6 +24,8 @@
   .champ input[type="email"], .champ textarea, .champ select {
     width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid #c4cbd6;
     border-radius: 8px; background: #fff; font-family: inherit; }
+  /* border-box : la largeur de 100 % INCLUT le padding et la bordure (sinon les champs débordent de la carte) */
+  .champ input, .champ select, .champ textarea { box-sizing: border-box; max-width: 100%; }
   /* Champ actif : contour bleu pour voir où l'on écrit */
   .champ input:focus, .champ select:focus, .champ textarea:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
   /* Champ en erreur : bordure rouge (classe « a-erreur » ajoutée plus bas) */
@@ -42,7 +44,7 @@
   .note { margin: 14px 0 0; font-size: .85rem; color: #6b7280; }
 
   /* Longues listes (direction, fonction...) : zone de recherche + liste filtrée (voir le script en bas) */
-  .recherche { position: relative; }
+  .recherche { position: relative; width: 100%; }
   .champ input.recherche-saisie[type="text"] {
     padding-right: 36px; cursor: text;
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236b7280'%3E%3Cpath d='M5 7l5 6 5-6z'/%3E%3C/svg%3E") no-repeat right 12px center / 14px; }
