@@ -25,6 +25,7 @@ urlpatterns = [
     path("agents/nouveau/", views_agents.agent_creer, name="agent_creer"),
     path("agents/<str:id_agent>/", views_agents.agent_fiche, name="agent_fiche"),
     path("agents/<str:id_agent>/modifier/", views_agents.agent_modifier, name="agent_modifier"),
+    path("agents/<str:id_agent>/supprimer/", views_agents.agent_supprimer, name="agent_supprimer"),
     path("agents/<str:id_agent>/famille/ajouter/", views_agents.membre_creer, name="membre_creer"),
     path(
         "agents/<str:id_agent>/famille/<int:id_membre>/supprimer/",

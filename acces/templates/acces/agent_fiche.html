@@ -31,7 +31,17 @@
     {% if agent.email %}<dt>Email</dt><dd>{{ agent.email }}</dd>{% endif %}
     {% if agent.adresse %}<dt>Adresse</dt><dd>{{ agent.adresse }}</dd>{% endif %}
   </dl>
-  <p><a class="bouton" href="{% url 'agent_modifier' agent.id_agent %}">Modifier la fiche</a></p>
+  <p>
+    <a class="bouton" href="{% url 'agent_modifier' agent.id_agent %}">Modifier la fiche</a>
+    {# Suppression réservée aux administrateurs ; formulaire POST + jeton csrf + confirmation #}
+    {% if utilisateur.est_admin %}
+    <form method="post" action="{% url 'agent_supprimer' agent.id_agent %}" style="display:inline"
+          onsubmit="return confirm('Supprimer définitivement cet agent et les membres de sa famille ?');">
+      {% csrf_token %}
+      <button type="submit" style="background:#dc2626">Supprimer l'agent</button>
+    </form>
+    {% endif %}
+  </p>
 </div>
 
 <div class="carte">
