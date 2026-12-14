@@ -1,0 +1,66 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  actions_liste.html - Module 3 : liste des enregistrements d'un écran (ex. hospitalisations d'enfants).
+  Variables reçues de la vue « actions_liste » : utilisateur, type_action, benef, titre, actions, q.
+{% endcomment %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>main { max-width: 1180px; } .tableau-defile { overflow-x: auto; }</style>{% endblock %}
+{% block contenu %}
+<h1>Module 3 - {{ titre }}</h1>
+<p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+  <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span> -
+  <a href="{% url 'action_sociale_accueil' %}">Retour au module 3</a></p>
+
+{# method="get" : la recherche se retrouve dans l'adresse (?q=dupont) #}
+<form method="get">
+  <label for="q">Rechercher (matricule, nom ou prénom de l'agent)</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="ex. 0080 ou Dupont">
+  <button type="submit">Rechercher</button>
+  {% if q %}<a href="{% url 'actions_liste' type_action.id_type_action benef %}">Effacer</a>{% endif %}
+  <a class="bouton" href="{% url 'action_creer' type_action.id_type_action benef %}">+ Nouveau</a>
+</form>
+
+<div class="carte">
+  <p class="muted">{{ actions|length }} enregistrement{{ actions|length|pluralize }}</p>
+  <div class="tableau-defile">
+    <table>
+      <tr>
+        <th>Agent</th>
+        {# Pour un conjoint, un enfant, un père ou une mère : le membre de la famille concerné #}
+        {% if benef != "A" %}<th>Membre de la famille</th>{% endif %}
+        <th>Date</th>
+        {# Date de sortie : seulement pour les hospitalisations (type 02) #}
+        {% if type_action.id_type_action == "02" %}<th>Sortie</th>{% endif %}
+        <th>Lieu / établissement</th><th>Motif / nature</th><th>Montant (FCFA)</th><th>Référence</th><th></th>
+      </tr>
+      {% for a in actions %}
+      <tr>
+        <td><a href="{% url 'agent_fiche' a.agent.id_agent %}">{{ a.agent.id_agent }}</a>
+          {{ a.agent.nom_agent }} {{ a.agent.pren_agent }}</td>
+        {% if benef != "A" %}<td>{{ a.membre.nom_membre }} {{ a.membre.pren_membre }}</td>{% endif %}
+        <td>{{ a.date_evenement|date:"d/m/Y" }}</td>
+        {% if type_action.id_type_action == "02" %}<td>{{ a.date_fin|date:"d/m/Y"|default:"-" }}</td>{% endif %}
+        <td>{{ a.etablissement|default:"-" }}</td>
+        <td>{{ a.motif|default:"-" }}</td>
+        <td>{% if a.montant is not None %}{{ a.montant|floatformat:"0g" }}{% else %}-{% endif %}</td>
+        <td>{{ a.reference|default:"-" }}</td>
+        <td>
+          <a href="{% url 'action_modifier' type_action.id_type_action benef a.id_action %}">Modifier</a>
+          {# La suppression passe par un formulaire POST (jamais par un simple lien) + jeton csrf obligatoire #}
+          <form method="post" style="display:inline"
+                action="{% url 'action_supprimer' type_action.id_type_action benef a.id_action %}"
+                onsubmit="return confirm('Supprimer cet enregistrement ?');">
+            {% csrf_token %}
+            <button type="submit">Supprimer</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10" class="muted">Aucun enregistrement.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

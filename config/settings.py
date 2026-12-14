@@ -11,6 +11,26 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 from pathlib import Path
+import os
+
+# Par défaut : mode développement (comme aujourd'hui). La production définit DJANGO_DEBUG=0.
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+
+# La clé secrète vient de l'environnement. En développement seulement, on garde une clé de secours.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-cle-de-developpement-seulement")
+if not DEBUG and "DJANGO_SECRET_KEY" not in os.environ:
+    raise RuntimeError("En production, définissez la variable d'environnement DJANGO_SECRET_KEY.")
+
+# Adresses autorisées, séparées par des virgules : DJANGO_ALLOWED_HOSTS=rh.lcde.local,10.0.0.5
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
+
+# Réglages actifs seulement en production (site servi en HTTPS)
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600          # commence à 1 heure ; on l'augmente une fois que tout marche
+    SESSION_COOKIE_AGE = 8 * 60 * 60    # session valable 8 heures (au lieu de 2 semaines)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
