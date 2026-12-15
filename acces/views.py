@@ -253,6 +253,10 @@ def module(request, utilisateur, id_module):
     if id_module == "4":
         return redirect("formations_accueil")
 
+    # Module 5 : il a ses propres écrans (voir views_carriere.py)
+    if id_module == "5":
+        return redirect("carriere_accueil")
+
     libelle, _ = MODULES[id_module]  # « _ » = valeur ignorée (ici l'icône)
     return render(
         request,

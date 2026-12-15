@@ -1,0 +1,63 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  carrieres_liste.html - Module 5 : liste des enregistrements d'un type (ex. les reclassements).
+  Variables reçues de la vue « carrieres_liste » : utilisateur, type_carriere, carrieres, q.
+{% endcomment %}
+{% block titre %}{{ type_carriere.libelle_type_carriere }}{% endblock %}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>main { max-width: 1100px; }</style>{% endblock %}
+{% block contenu %}
+<h1>Module 5 - {{ type_carriere.libelle_type_carriere }}</h1>
+<p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+  <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span> -
+  <a href="{% url 'carriere_accueil' %}">Retour au module 5</a></p>
+
+{# method="get" : la recherche se retrouve dans l'adresse (?q=dupont) #}
+<form method="get">
+  <label for="q">Rechercher (matricule, nom ou prénom de l'agent)</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="ex. 0080 ou Dupont">
+  <button type="submit">Rechercher</button>
+  {% if q %}<a href="{% url 'carrieres_liste' type_carriere.id_type_carriere %}">Effacer</a>{% endif %}
+  <a class="bouton" href="{% url 'carriere_creer' type_carriere.id_type_carriere %}">+ Nouveau</a>
+</form>
+
+<div class="carte">
+  <p class="muted">{{ carrieres|length }} enregistrement{{ carrieres|length|pluralize }}</p>
+  <table>
+    <tr>
+      <th>Agent</th><th>Date d'effet</th><th>Ancienne situation</th><th>Nouvelle situation</th>
+      {# Colonnes propres à certains types : 02 = bonifications, 04 = reconstitutions #}
+      {% if type_carriere.id_type_carriere == "02" %}<th>Durée (mois)</th>{% endif %}
+      {% if type_carriere.id_type_carriere == "04" %}<th>Période reconstituée</th>{% endif %}
+      <th>Décision</th><th></th>
+    </tr>
+    {% for c in carrieres %}
+    <tr>
+      <td><a href="{% url 'agent_fiche' c.agent.id_agent %}">{{ c.agent.id_agent }}</a>
+        {{ c.agent.nom_agent }} {{ c.agent.pren_agent }}</td>
+      <td>{{ c.date_effet|date:"d/m/Y" }}</td>
+      <td>{{ c.situation_ancienne }}</td>
+      <td>{{ c.situation_nouvelle }}</td>
+      {% if type_carriere.id_type_carriere == "02" %}<td>{{ c.duree_bonification|default:"-" }}</td>{% endif %}
+      {% if type_carriere.id_type_carriere == "04" %}
+        <td>{{ c.periode_debut|date:"d/m/Y"|default:"-" }} au {{ c.periode_fin|date:"d/m/Y"|default:"-" }}</td>
+      {% endif %}
+      <td>{{ c.num_decision|default:"-" }}{% if c.date_decision %} du {{ c.date_decision|date:"d/m/Y" }}{% endif %}</td>
+      <td>
+        <a href="{% url 'carriere_modifier' type_carriere.id_type_carriere c.id_carriere %}">Modifier</a>
+        {# La suppression passe par un formulaire POST (jamais par un simple lien) + jeton csrf obligatoire #}
+        <form method="post" style="display:inline"
+              action="{% url 'carriere_supprimer' type_carriere.id_type_carriere c.id_carriere %}"
+              onsubmit="return confirm('Supprimer cet enregistrement ?');">
+          {% csrf_token %}
+          <button type="submit">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="9" class="muted">Aucun enregistrement.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

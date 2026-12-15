@@ -14,7 +14,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import AgentForm, MembreForm
-from .models import Acces, ActionSociale, Agent, Compte, Formation, MembreFamille, Mouvement, Stage
+from .models import (
+    Acces, ActionSociale, Agent, Carriere, Compte, Formation, MembreFamille, Mouvement, Stage,
+)
 # On réutilise le décorateur de connexion déjà écrit dans views.py
 from .views import connecte_requis
 
@@ -176,6 +178,12 @@ def agent_supprimer(request, utilisateur, id_agent):
             request,
             f"L'agent {id_agent} a des enregistrements dans le module 3 (action sociale) : "
             "supprimez-les d'abord.",
+        )
+        return redirect("agent_fiche", id_agent=id_agent)
+    if Carriere.objects.filter(agent=agent).exists():
+        messages.error(
+            request,
+            f"L'agent {id_agent} a des enregistrements dans le module 5 (carrière) : supprimez-les d'abord.",
         )
         return redirect("agent_fiche", id_agent=id_agent)
     if Formation.objects.filter(agent=agent).exists() or Stage.objects.filter(tuteur=agent).exists():

@@ -502,3 +502,77 @@ class Stage(AuditMixin):
 
     def __str__(self):
         return f"{self.nom_stagiaire} {self.pren_stagiaire} ({self.etablissement})"
+
+
+# ===========================================================================
+# MODULE 5 : GESTION DES CARRIÈRES  (tables créées par le script SQL 15)
+# ===========================================================================
+
+def _situation(categorie, echelon):
+    """Texte court d'une situation : « Catégorie B, éch. 3 » (ou « - » si rien n'est renseigné)."""
+    parts = []
+    if categorie:
+        parts.append(categorie)
+    if echelon:
+        parts.append(f"éch. {echelon}")
+    return ", ".join(parts) or "-"
+
+
+class TypeCarriere(AuditMixin):
+    """Table T_TYPE_CARRIERE : avancements automatiques, bonifications, reclassements, reconstitutions."""
+
+    id_type_carriere = models.CharField(db_column="ID_TYPE_CARRIERE", max_length=2, primary_key=True)
+    libelle_type_carriere = models.CharField(db_column="LIBELLE_TYPE_CARRIERE", max_length=100, unique=True)
+
+    class Meta:
+        managed = False
+        db_table = "T_TYPE_CARRIERE"
+        ordering = ["id_type_carriere"]
+
+    def __str__(self):
+        return self.libelle_type_carriere
+
+
+class Carriere(AuditMixin):
+    """Table T_CARRIERE : un événement de la carrière d'un agent (un type, une date d'effet, une décision)."""
+
+    id_carriere = models.AutoField(db_column="ID_CARRIERE", primary_key=True)
+    agent = models.ForeignKey(
+        Agent, db_column="ID_AGENT", on_delete=models.PROTECT, related_name="carrieres"
+    )
+    type_carriere = models.ForeignKey(
+        TypeCarriere, db_column="ID_TYPE_CARRIERE", on_delete=models.PROTECT, related_name="carrieres"
+    )
+    date_effet = models.DateField(db_column="DATE_EFFET")
+    # Situation avant / après : catégorie (ou grade) et échelon, en texte libre
+    categorie_ancienne = models.CharField(db_column="CATEGORIE_ANCIENNE", max_length=50, null=True, blank=True)
+    echelon_ancien = models.CharField(db_column="ECHELON_ANCIEN", max_length=20, null=True, blank=True)
+    categorie_nouvelle = models.CharField(db_column="CATEGORIE_NOUVELLE", max_length=50, null=True, blank=True)
+    echelon_nouveau = models.CharField(db_column="ECHELON_NOUVEAU", max_length=20, null=True, blank=True)
+    # Propre aux bonifications : durée en mois
+    duree_bonification = models.IntegerField(
+        db_column="DUREE_BONIFICATION", null=True, blank=True, validators=[MinValueValidator(1)]
+    )
+    # Propre aux reconstitutions de carrière : la période reconstituée
+    periode_debut = models.DateField(db_column="DATE_DEBUT_PERIODE", null=True, blank=True)
+    periode_fin = models.DateField(db_column="DATE_FIN_PERIODE", null=True, blank=True)
+    num_decision = models.CharField(db_column="NUM_DECISION", max_length=50, null=True, blank=True)
+    date_decision = models.DateField(db_column="DATE_DECISION", null=True, blank=True)
+    motif = models.CharField(db_column="MOTIF", max_length=300, null=True, blank=True)
+    observations = models.CharField(db_column="OBSERVATIONS", max_length=1000, null=True, blank=True)
+
+    class Meta:
+        managed = False
+        db_table = "T_CARRIERE"
+        ordering = ["-date_effet", "-id_carriere"]  # le plus récent d'abord
+
+    @property
+    def situation_ancienne(self):
+        return _situation(self.categorie_ancienne, self.echelon_ancien)
+
+    @property
+    def situation_nouvelle(self):
+        return _situation(self.categorie_nouvelle, self.echelon_nouveau)
+
+    def __str__(self):
+        return f"{self.type_carriere} - {self.agent_id} ({self.date_effet})"
