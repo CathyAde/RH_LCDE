@@ -6,7 +6,7 @@
 {% endcomment %}
 {% block titre %}{{ titre }}{% endblock %}
 {% block largeur %}large{% endblock %}
-{% block style_page %}<style>main { max-width: 1180px; } .tableau-defile { overflow-x: auto; }</style>{% endblock %}
+{% block style_page %}<style>main { max-width: 1180px; }</style>{% endblock %}
 {% block contenu %}
 <h1>Module 3 - {{ titre }}</h1>
 <p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
@@ -24,7 +24,7 @@
 
 <div class="carte">
   <p class="muted">{{ actions|length }} enregistrement{{ actions|length|pluralize }}</p>
-  <div class="tableau-defile">
+  <div>
     <table>
       <tr>
         <th>Agent</th>

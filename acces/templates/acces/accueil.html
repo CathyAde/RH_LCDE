@@ -66,9 +66,22 @@
     @media (max-width: 900px) {
       body { padding: 16px; }
       .grille, .pied { grid-template-columns: 1fr; }
+      .grille { min-height: 0; }
       .centre { order: -1; padding: 20px; }
+      .logo-zone img { max-height: 240px; }
       .date { text-align: center; }
-      .outils { justify-content: center; }
+      .outils { justify-content: center; flex-wrap: wrap; }
+      .panneau { padding: 14px 12px; }
+    }
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      h1 { margin-bottom: 14px; }
+      .carte-module { padding: 12px; gap: 10px; font-size: .9rem; }
+      .picto { width: 38px; height: 38px; }
+      .centre { padding: 14px; }
+      .session { font-size: 1rem; }
+      .date { font-size: 1rem; }
+      .badge { margin-left: 0; margin-top: 6px; }
     }
   </style>
 </head>

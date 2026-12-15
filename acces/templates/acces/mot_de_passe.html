@@ -20,6 +20,11 @@
   .champ .erreur { display: block; margin-top: 6px; font-size: .9rem; color: #b91c1c; }
   .boutons { display: flex; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
   .bouton-gris { background: #6b7280; }
+  @media (max-width: 600px) {
+    .carte-form { padding: 18px 16px; }
+    .boutons { flex-direction: column; }
+    .boutons button, .boutons .bouton { width: 100%; text-align: center; box-sizing: border-box; }
+  }
 </style>
 
 <div class="formulaire">
