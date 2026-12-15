@@ -1,0 +1,54 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  formations_liste.html - Module 4 : liste des formations professionnelles.
+  Variables reçues de la vue « formations_liste » : utilisateur, formations, q.
+{% endcomment %}
+{% block titre %}Formations professionnelles{% endblock %}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>main { max-width: 1100px; }</style>{% endblock %}
+{% block contenu %}
+<h1>Module 4 - Formations professionnelles</h1>
+<p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+  <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span> -
+  <a href="{% url 'formations_accueil' %}">Retour au module 4</a></p>
+
+{# method="get" : la recherche se retrouve dans l'adresse (?q=dupont) #}
+<form method="get">
+  <label for="q">Rechercher (matricule, nom, prénom ou intitulé)</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="ex. 0080, Dupont ou secourisme">
+  <button type="submit">Rechercher</button>
+  {% if q %}<a href="{% url 'formations_liste' %}">Effacer</a>{% endif %}
+  <a class="bouton" href="{% url 'formation_creer' %}">+ Nouvelle formation</a>
+</form>
+
+<div class="carte">
+  <p class="muted">{{ formations|length }} formation{{ formations|length|pluralize }}</p>
+  <table>
+    <tr><th>Agent</th><th>Formation</th><th>Organisme</th><th>Début</th><th>Fin</th><th>Coût (FCFA)</th><th>Diplôme / attestation</th><th></th></tr>
+    {% for f in formations %}
+    <tr>
+      <td><a href="{% url 'agent_fiche' f.agent.id_agent %}">{{ f.agent.id_agent }}</a>
+        {{ f.agent.nom_agent }} {{ f.agent.pren_agent }}</td>
+      <td>{{ f.intitule }}</td>
+      <td>{{ f.organisme|default:"-" }}</td>
+      <td>{{ f.date_debut|date:"d/m/Y" }}</td>
+      <td>{{ f.date_fin|date:"d/m/Y"|default:"-" }}</td>
+      <td>{% if f.cout is not None %}{{ f.cout|floatformat:"0g" }}{% else %}-{% endif %}</td>
+      <td>{{ f.diplome|default:"-" }}</td>
+      <td>
+        <a href="{% url 'formation_modifier' f.id_formation %}">Modifier</a>
+        {# La suppression passe par un formulaire POST (jamais par un simple lien) + jeton csrf obligatoire #}
+        <form method="post" style="display:inline" action="{% url 'formation_supprimer' f.id_formation %}"
+              onsubmit="return confirm('Supprimer cette formation ?');">
+          {% csrf_token %}
+          <button type="submit">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="muted">Aucune formation enregistrée.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

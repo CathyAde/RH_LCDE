@@ -126,23 +126,20 @@
   <div class="pied">
     <div class="outils">
       <a class="outil{% if not parametrage.actif %} inactif{% endif %}" href="{% url 'profil' %}"
-         title="Module {{ parametrage.id }} - {{ parametrage.libelle }}"
+         title="Module {{ parametrage.id }} - {{ parametrage.libelle }}" aria-label="Module {{ parametrage.id }} - {{ parametrage.libelle }}"
          {% if not parametrage.actif %}aria-disabled="true" tabindex="-1"{% endif %}>
         <span class="rond">{% include "acces/_icone.html" with icone="settings" %}</span>
-        {{ parametrage.libelle }}
       </a>
       {% if utilisateur.est_super_admin %}
-      <a class="outil" href="{% url 'utilisateurs_liste' %}" title="Créer et gérer les utilisateurs">
+      <a class="outil" href="{% url 'utilisateurs_liste' %}" title="Créer et gérer les utilisateurs" aria-label="Utilisateurs">
         <span class="rond">{% include "acces/_icone.html" with icone="users" %}</span>
-        Utilisateurs
       </a>
       {% endif %}
-      <a class="outil" href="{% url 'changer_mot_de_passe' %}" title="Changer mon mot de passe">
+      <a class="outil" href="{% url 'changer_mot_de_passe' %}" title="Changer mon mot de passe" aria-label="Changer mon mot de passe">
         <span class="rond">{% include "acces/_icone.html" with icone="lock" %}</span>
       </a>
-      <a class="outil" href="{% url 'deconnexion' %}">
+      <a class="outil" href="{% url 'deconnexion' %}" title="Quitter" aria-label="Quitter">
         <span class="rond rouge">{% include "acces/_icone.html" with icone="power" %}</span>
-        Quitter
       </a>
     </div>
 

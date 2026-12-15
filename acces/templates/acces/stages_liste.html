@@ -1,0 +1,53 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  stages_liste.html - Module 4 : liste des stages des étudiants.
+  Variables reçues de la vue « stages_liste » : utilisateur, stages, q.
+{% endcomment %}
+{% block titre %}Stages des étudiants{% endblock %}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>main { max-width: 1100px; }</style>{% endblock %}
+{% block contenu %}
+<h1>Module 4 - Stages des étudiants</h1>
+<p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+  <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span> -
+  <a href="{% url 'formations_accueil' %}">Retour au module 4</a></p>
+
+{# method="get" : la recherche se retrouve dans l'adresse (?q=dupont) #}
+<form method="get">
+  <label for="q">Rechercher (nom, prénom ou établissement)</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="ex. Mabiala ou université">
+  <button type="submit">Rechercher</button>
+  {% if q %}<a href="{% url 'stages_liste' %}">Effacer</a>{% endif %}
+  <a class="bouton" href="{% url 'stage_creer' %}">+ Nouveau stage</a>
+</form>
+
+<div class="carte">
+  <p class="muted">{{ stages|length }} stage{{ stages|length|pluralize }}</p>
+  <table>
+    <tr><th>Stagiaire</th><th>Établissement</th><th>Direction d'accueil</th><th>Tuteur</th><th>Début</th><th>Fin</th><th>Thème</th><th></th></tr>
+    {% for s in stages %}
+    <tr>
+      <td>{{ s.nom_stagiaire }} {{ s.pren_stagiaire }}</td>
+      <td>{{ s.etablissement }}{% if s.filiere or s.niveau %}<br><span class="muted">{{ s.filiere|default:"" }}{% if s.filiere and s.niveau %} - {% endif %}{{ s.niveau|default:"" }}</span>{% endif %}</td>
+      <td>{{ s.direction }}</td>
+      <td>{% if s.tuteur %}<a href="{% url 'agent_fiche' s.tuteur.id_agent %}">{{ s.tuteur.id_agent }}</a> {{ s.tuteur.nom_agent }}{% else %}-{% endif %}</td>
+      <td>{{ s.date_debut|date:"d/m/Y" }}</td>
+      <td>{{ s.date_fin|date:"d/m/Y" }}</td>
+      <td>{{ s.theme|default:"-" }}</td>
+      <td>
+        <a href="{% url 'stage_modifier' s.id_stage %}">Modifier</a>
+        {# La suppression passe par un formulaire POST (jamais par un simple lien) + jeton csrf obligatoire #}
+        <form method="post" style="display:inline" action="{% url 'stage_supprimer' s.id_stage %}"
+              onsubmit="return confirm('Supprimer ce stage ?');">
+          {% csrf_token %}
+          <button type="submit">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="muted">Aucun stage enregistré.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
