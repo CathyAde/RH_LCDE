@@ -1,0 +1,58 @@
+{% extends "acces/base.html" %}
+{# Règle Django : « extends » doit être la toute première balise du fichier #}
+{% comment %}
+  documents_liste.html - Module 6 : registre des documents d'un type (ex. les attestations).
+  Variables reçues de la vue « documents_liste » : utilisateur, type_document, documents, q.
+{% endcomment %}
+{% block titre %}{{ type_document.libelle_type_document }}{% endblock %}
+{% block largeur %}large{% endblock %}
+{% block style_page %}<style>main { max-width: 1100px; }</style>{% endblock %}
+{% block contenu %}
+<h1>Module 6 - {{ type_document.libelle_type_document }}</h1>
+<p class="muted">Session : {{ utilisateur.nom_user }} {{ utilisateur.pren_user }}
+  <span class="badge role-{{ utilisateur.type_user_id }}">{{ utilisateur.role }}</span> -
+  <a href="{% url 'documents_accueil' %}">Retour au module 6</a></p>
+
+{# method="get" : la recherche se retrouve dans l'adresse (?q=dupont) #}
+<form method="get">
+  <label for="q">Rechercher (numéro, objet, matricule, nom ou prénom)</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="ex. 012/LCDE ou Dupont">
+  <button type="submit">Rechercher</button>
+  {% if q %}<a href="{% url 'documents_liste' type_document.id_type_document %}">Effacer</a>{% endif %}
+  <a class="bouton" href="{% url 'document_creer' type_document.id_type_document %}">+ Nouveau</a>
+</form>
+
+<div class="carte">
+  <p class="muted">{{ documents|length }} document{{ documents|length|pluralize }}</p>
+  <table>
+    <tr><th>Numéro</th><th>Date</th><th>Objet</th><th>Concerné(e)</th><th></th></tr>
+    {% for d in documents %}
+    <tr>
+      <td>{{ d.numero }}</td>
+      <td>{{ d.date_document|date:"d/m/Y" }}</td>
+      <td>{{ d.objet }}</td>
+      <td>
+        {% if d.membre %}{{ d.membre.nom_membre }} {{ d.membre.pren_membre }}
+          <span class="muted">(famille de {{ d.agent.nom_agent }})</span>
+        {% elif d.agent %}<a href="{% url 'agent_fiche' d.agent.id_agent %}">{{ d.agent.id_agent }}</a>
+          {{ d.agent.nom_agent }} {{ d.agent.pren_agent }}
+        {% else %}-{% endif %}
+      </td>
+      <td>
+        <a href="{% url 'document_voir' type_document.id_type_document d.id_document %}">Voir / imprimer</a>
+        <a href="{% url 'document_modifier' type_document.id_type_document d.id_document %}">Modifier</a>
+        {# La suppression passe par un formulaire POST (jamais par un simple lien) + jeton csrf obligatoire #}
+        <form method="post" style="display:inline"
+              action="{% url 'document_supprimer' type_document.id_type_document d.id_document %}"
+              onsubmit="return confirm('Supprimer ce document ?');">
+          {% csrf_token %}
+          <button type="submit">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="muted">Aucun document.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

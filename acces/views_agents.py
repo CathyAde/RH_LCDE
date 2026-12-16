@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import AgentForm, MembreForm
 from .models import (
-    Acces, ActionSociale, Agent, Carriere, Compte, Formation, MembreFamille, Mouvement, Stage,
+    Acces, ActionSociale, Agent, Carriere, Compte, Document, Formation, MembreFamille, Mouvement, Stage,
 )
 # On réutilise le décorateur de connexion déjà écrit dans views.py
 from .views import connecte_requis
@@ -180,6 +180,13 @@ def agent_supprimer(request, utilisateur, id_agent):
             "supprimez-les d'abord.",
         )
         return redirect("agent_fiche", id_agent=id_agent)
+    if Document.objects.filter(agent=agent).exists():
+        messages.error(
+            request,
+            f"L'agent {id_agent} a des documents dans le module 6 (attestations, décisions...) : "
+            "supprimez-les d'abord.",
+        )
+        return redirect("agent_fiche", id_agent=id_agent)
     if Carriere.objects.filter(agent=agent).exists():
         messages.error(
             request,
@@ -240,10 +247,10 @@ def membre_supprimer(request, utilisateur, id_agent, id_membre):
     try:
         membre.delete()
     except ProtectedError:
-        # Ce membre est utilisé dans le module 3 (hospitalisation, décès...) : on ne l'efface pas
+        # Ce membre est utilisé dans le module 3 ou 6 (hospitalisation, acte de décès...) : on ne l'efface pas
         messages.error(
             request,
-            "Ce membre a des enregistrements dans le module 3 (action sociale) : supprimez-les d'abord.",
+            "Ce membre est utilisé ailleurs (action sociale ou documents) : supprimez d'abord ces enregistrements.",
         )
         return redirect("agent_fiche", id_agent=id_agent)
     messages.success(request, "Membre de la famille supprimé.")

@@ -5,7 +5,8 @@ Pas de « app_name » : views.py et les templates utilisent des noms sans préfi
 from django.urls import path
 
 from . import (
-    views, views_actionsociale, views_agents, views_compte, views_formation, views_personnel, views_superadmin,
+    views, views_actionsociale, views_agents, views_carriere, views_compte, views_document,
+    views_formation, views_personnel, views_superadmin,
 )
 
 urlpatterns = [
@@ -87,6 +88,37 @@ urlpatterns = [
     path("formations/stages/nouveau/", views_formation.stage_creer, name="stage_creer"),
     path("formations/stages/<int:id_stage>/modifier/", views_formation.stage_modifier, name="stage_modifier"),
     path("formations/stages/<int:id_stage>/supprimer/", views_formation.stage_supprimer, name="stage_supprimer"),
+
+    # ---------- MODULE 5 : Gestion des carrières ----------
+    path("carrieres/", views_carriere.carriere_accueil, name="carriere_accueil"),
+    path("carrieres/<str:id_type>/", views_carriere.carrieres_liste, name="carrieres_liste"),
+    path("carrieres/<str:id_type>/nouveau/", views_carriere.carriere_creer, name="carriere_creer"),
+    path(
+        "carrieres/<str:id_type>/<int:id_carriere>/modifier/",
+        views_carriere.carriere_modifier,
+        name="carriere_modifier",
+    ),
+    path(
+        "carrieres/<str:id_type>/<int:id_carriere>/supprimer/",
+        views_carriere.carriere_supprimer,
+        name="carriere_supprimer",
+    ),
+
+    # ---------- MODULE 6 : Documents administratifs ----------
+    path("documents/", views_document.documents_accueil, name="documents_accueil"),
+    path("documents/<str:id_type>/", views_document.documents_liste, name="documents_liste"),
+    path("documents/<str:id_type>/nouveau/", views_document.document_creer, name="document_creer"),
+    path("documents/<str:id_type>/<int:id_document>/", views_document.document_voir, name="document_voir"),
+    path(
+        "documents/<str:id_type>/<int:id_document>/modifier/",
+        views_document.document_modifier,
+        name="document_modifier",
+    ),
+    path(
+        "documents/<str:id_type>/<int:id_document>/supprimer/",
+        views_document.document_supprimer,
+        name="document_supprimer",
+    ),
 
     # ---------- SUPER ADMINISTRATEUR : gestion des utilisateurs ----------
     path("utilisateurs/", views_superadmin.utilisateurs_liste, name="utilisateurs_liste"),

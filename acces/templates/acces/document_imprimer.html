@@ -1,0 +1,96 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}
+  document_imprimer.html - Le document prêt à imprimer (format A4) : en-tête avec le logo, titre, texte,
+  lieu et date, signature. Les boutons du haut ne sortent pas à l'impression. Pour obtenir un PDF :
+  bouton « Imprimer », puis choisir « Enregistrer au format PDF » comme imprimante.
+  Variable reçue de la vue « document_voir » : document.
+{% endcomment %}
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ document.type_document.libelle_type_document }} N° {{ document.numero }}</title>
+  <style>
+    @page { size: A4; margin: 18mm 20mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e5e7eb; color: #111; font-family: "Times New Roman", Georgia, serif; font-size: 12.5pt; line-height: 1.5; }
+    .barre { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px;
+      background: #1e3a5f; font-family: "Segoe UI", Arial, sans-serif; }
+    .barre a, .barre button { padding: 8px 14px; border: 0; border-radius: 6px; background: #2563eb; color: #fff;
+      font: inherit; font-size: .95rem; text-decoration: none; cursor: pointer; }
+    .barre a.gris { background: #6b7280; }
+    .messages { font-family: "Segoe UI", Arial, sans-serif; color: #fff; font-size: .9rem; }
+
+    /* La « feuille » : largeur d'une page A4 sur écran */
+    .page { width: 210mm; max-width: 100%; min-height: 297mm; margin: 16px auto; padding: 18mm 20mm; background: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+    .entete { display: flex; align-items: center; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid #1b84e5; }
+    .entete img { height: 70px; width: auto; }
+    .entete .nom { font-weight: 700; font-size: 14pt; letter-spacing: .02em; text-transform: uppercase; color: #0f3d73; }
+    .entete .sous { font-size: 10pt; color: #4b5563; }
+    h1 { margin: 28px 0 4px; text-align: center; font-size: 16pt; text-transform: uppercase; text-decoration: underline; }
+    .numero { text-align: center; margin: 0 0 18px; font-size: 11pt; }
+    .objet { margin: 0 0 16px; }
+    .corps { text-align: justify; }
+    .corps p { margin: 0 0 10px; }
+    .fait { margin-top: 32px; text-align: right; }
+    .signature { margin: 10px 0 0 auto; width: 55%; text-align: center; }
+    .signature .espace { height: 70px; }
+    .signature .fonction { font-weight: 700; }
+    .signature .nom { text-transform: uppercase; }
+
+    @media (max-width: 800px) { .page { padding: 18px 16px; min-height: 0; } .signature { width: 80%; } }
+    @media print {
+      body { background: #fff; }
+      .barre { display: none; }
+      .page { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barre">
+    <button type="button" onclick="window.print()">Imprimer / Enregistrer en PDF</button>
+    <a class="gris" href="{% url 'documents_liste' document.type_document_id %}">Retour à la liste</a>
+    <a class="gris" href="{% url 'document_modifier' document.type_document_id document.id_document %}">Modifier</a>
+    {% for m in messages %}<span class="messages">{{ m }}</span>{% endfor %}
+  </div>
+
+  <div class="page">
+    <div class="entete">
+      <img src="{% static 'acces/logo-lcde.jpeg' %}" alt="Logo LCDE">
+      <div>
+        <div class="nom">La Congolaise Des Eaux</div>
+        <div class="sous">Direction des Ressources Humaines</div>
+      </div>
+    </div>
+
+    {# Titre selon le type de document #}
+    {% if document.type_document_id == "02" %}
+      <h1>Décision</h1><p class="numero">N° {{ document.numero }}</p>
+    {% elif document.type_document_id == "03" %}
+      <h1>Note de service</h1><p class="numero">N° {{ document.numero }}</p>
+    {% elif document.type_document_id == "04" %}
+      <h1>Fiche d'état civil : acte de naissance</h1><p class="numero">N° {{ document.numero }}</p>
+    {% elif document.type_document_id == "05" %}
+      <h1>Fiche d'état civil : acte de décès</h1><p class="numero">N° {{ document.numero }}</p>
+    {% else %}
+      <h1>{{ document.objet }}</h1><p class="numero">N° {{ document.numero }}</p>
+    {% endif %}
+
+    {# Objet : pour les décisions et les notes de service (les autres titres le disent déjà) #}
+    {% if document.type_document_id == "02" or document.type_document_id == "03" %}
+      <p class="objet"><strong>Objet :</strong> {{ document.objet }}</p>
+    {% endif %}
+
+    {# |linebreaks : chaque ligne vide devient un paragraphe, chaque retour à la ligne un saut de ligne #}
+    <div class="corps">{{ document.contenu|linebreaks }}</div>
+
+    <p class="fait">Fait à {{ document.lieu }}, le {{ document.date_document|date:"j F Y" }}</p>
+    <div class="signature">
+      {% if document.signataire_fonction %}<div class="fonction">{{ document.signataire_fonction }}</div>{% endif %}
+      <div class="espace"></div>
+      {% if document.signataire_nom %}<div class="nom">{{ document.signataire_nom }}</div>{% endif %}
+    </div>
+  </div>
+</body>
+</html>
