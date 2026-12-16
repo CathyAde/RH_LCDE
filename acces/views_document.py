@@ -6,13 +6,13 @@ les mêmes vues : le type est dans l'adresse (/documents/02/ = décisions). Un d
 à partir du dossier de l'agent, modifiable, enregistré dans un registre, puis imprimable (ou en PDF
 avec la fonction « Imprimer » du navigateur).
 """
+from datetime import date
 from functools import wraps
 
 from django.contrib import messages
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import modeles_documents as modeles
@@ -136,7 +136,7 @@ def document_creer(request, utilisateur, id_type):
         if deces:
             date_deces, lieu_deces = deces.date_evenement, deces.etablissement
 
-    aujourdhui = timezone.localdate()
+    aujourdhui = date.today()  # la date du jour (fonctionne que USE_TZ soit activé ou non)
     formulaire = DocumentForm(
         request.POST or None,
         # Le type, l'agent et la personne concernée viennent de l'adresse : on les met dans l'objet dès le départ
