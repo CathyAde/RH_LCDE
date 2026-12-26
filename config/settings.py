@@ -22,7 +22,7 @@ if not DEBUG and "DJANGO_SECRET_KEY" not in os.environ:
     raise RuntimeError("En production, définissez la variable d'environnement DJANGO_SECRET_KEY.")
 
 # Adresses autorisées, séparées par des virgules : DJANGO_ALLOWED_HOSTS=rh.lcde.local,10.0.0.5
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,192.168.100.76").split(",") if h.strip()]
 
 # Réglages actifs seulement en production (site servi en HTTPS)
 if not DEBUG:
@@ -38,14 +38,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-2*+c1d0_cxex+hr2is#^#x2a#w#+xju@#tx1vuuzjv#$-0kuj&'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.100.76"]
 
 # Application definition
 
@@ -131,8 +123,6 @@ LANGUAGE_CODE = 'fr-fr'
 TIME_ZONE = 'Africa/Brazzaville'
 USE_TZ = False
 
-TIME_ZONE = 'UTC'
-
 USE_I18N = True
 
 
@@ -142,6 +132,9 @@ USE_I18N = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Fichiers importés (module 6). Pas d'adresse publique : ils passent par une vue protégée.
+MEDIA_ROOT = BASE_DIR / "fichiers_importes"
 
 
 # Email

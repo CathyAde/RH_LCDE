@@ -120,6 +120,14 @@ urlpatterns = [
         name="document_supprimer",
     ),
 
+    path("documents/<str:id_type>/importer/", views_document.document_importer, name="document_importer"),
+    path("documents/<str:id_type>/importes/<int:id_import>/", views_document.import_telecharger, name="import_telecharger"),
+    path(
+        "documents/<str:id_type>/importes/<int:id_import>/supprimer/",
+        views_document.import_supprimer,
+        name="import_supprimer",
+    ),
+
     # ---------- SUPER ADMINISTRATEUR : gestion des utilisateurs ----------
     path("utilisateurs/", views_superadmin.utilisateurs_liste, name="utilisateurs_liste"),
     path("utilisateurs/nouveau/", views_superadmin.utilisateur_creer, name="utilisateur_creer"),

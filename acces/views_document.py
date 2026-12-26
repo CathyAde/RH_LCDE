@@ -11,14 +11,15 @@ from functools import wraps
 
 from django.contrib import messages
 from django.db.models import Count, Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from . import modeles_documents as modeles
 from .forms_actionsociale import ChoixAgentForm
-from .forms_document import TYPES_AGENT_REQUIS, ChoixPersonneForm, DocumentForm
-from .models import Acces, ActionSociale, Agent, Document, MembreFamille, TypeDocument
+from .forms_document import TYPES_AGENT_REQUIS, ChoixPersonneForm, DocumentForm, ImportForm
+from .models import Acces, ActionSociale, Agent, Document, DocumentImporte, MembreFamille, TypeDocument
 from .views import connecte_requis
 # On réutilise l'enregistrement avec colonnes d'audit déjà écrit pour le module 1
 from .views_agents import _enregistrer
@@ -76,10 +77,16 @@ def documents_liste(request, utilisateur, id_type):
             Q(numero__icontains=q) | Q(objet__icontains=q) | Q(agent__id_agent__icontains=q)
             | Q(agent__nom_agent__icontains=q) | Q(agent__pren_agent__icontains=q)
         )
+    imports = DocumentImporte.objects.filter(type_document=type_document).select_related("agent")
+    if q:
+        imports = imports.filter(
+            Q(titre__icontains=q) | Q(nom_fichier__icontains=q) | Q(agent__id_agent__icontains=q)
+            | Q(agent__nom_agent__icontains=q) | Q(agent__pren_agent__icontains=q)
+        )
     return render(
         request,
         "acces/documents_liste.html",
-        {"utilisateur": utilisateur, "type_document": type_document, "documents": documents, "q": q},
+        {"utilisateur": utilisateur, "type_document": type_document, "documents": documents, "imports": imports, "q": q},
     )
 
 
@@ -210,4 +217,50 @@ def document_voir(request, utilisateur, id_type, id_document):
 def document_supprimer(request, utilisateur, id_type, id_document):
     get_object_or_404(Document, pk=id_document, type_document_id=id_type).delete()
     messages.success(request, "Document supprimé.")
+    return redirect("documents_liste", id_type=id_type)
+
+
+# ---------------------------------------------------------------------------
+# DOCUMENTS IMPORTÉS
+# ---------------------------------------------------------------------------
+
+@module6_requis
+def document_importer(request, utilisateur, id_type):
+    type_document = get_object_or_404(TypeDocument, pk=id_type)
+    formulaire = ImportForm(
+        request.POST or None, request.FILES or None,
+        instance=DocumentImporte(type_document=type_document),
+        initial={"date_document": date.today()},
+    )
+    if request.method == "POST" and formulaire.is_valid():
+        formulaire.instance.nom_fichier = formulaire.cleaned_data["fichier"].name
+        _enregistrer(formulaire, utilisateur)
+        messages.success(request, "Document importé.")
+        return redirect("documents_liste", id_type=id_type)
+    return render(
+        request,
+        "acces/formulaire.html",
+        {"titre": f"Importer - {type_document.libelle_type_document}", "form": formulaire,
+         "retour": "documents_liste", "retour_args": [id_type]},
+    )
+
+
+@module6_requis
+def import_telecharger(request, utilisateur, id_type, id_import):
+    """Le fichier passe par cette vue : il n'a pas d'adresse publique."""
+    doc = get_object_or_404(DocumentImporte, pk=id_import, type_document_id=id_type)
+    try:
+        contenu = doc.fichier.open("rb")
+    except FileNotFoundError:
+        raise Http404("Fichier introuvable sur le serveur.")
+    return FileResponse(contenu, as_attachment=True, filename=doc.nom_fichier)
+
+
+@require_POST
+@module6_requis
+def import_supprimer(request, utilisateur, id_type, id_import):
+    doc = get_object_or_404(DocumentImporte, pk=id_import, type_document_id=id_type)
+    doc.delete()
+    doc.fichier.delete(save=False)  # efface aussi le fichier du disque
+    messages.success(request, "Document importé supprimé.")
     return redirect("documents_liste", id_type=id_type)

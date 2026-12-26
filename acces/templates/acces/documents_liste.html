@@ -20,6 +20,7 @@
   <button type="submit">Rechercher</button>
   {% if q %}<a href="{% url 'documents_liste' type_document.id_type_document %}">Effacer</a>{% endif %}
   <a class="bouton" href="{% url 'document_creer' type_document.id_type_document %}">+ Nouveau</a>
+  <a class="bouton" href="{% url 'document_importer' type_document.id_type_document %}">Importer un document</a>
 </form>
 
 <div class="carte">
@@ -52,6 +53,30 @@
     </tr>
     {% empty %}
     <tr><td colspan="5" class="muted">Aucun document.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="carte">
+  <h2>Documents importés</h2>
+  <table>
+    <tr><th>Titre</th><th>Date</th><th>Agent</th><th>Fichier</th><th></th></tr>
+    {% for d in imports %}
+    <tr>
+      <td>{{ d.titre }}</td>
+      <td>{{ d.date_document|date:"d/m/Y" }}</td>
+      <td>{% if d.agent %}{{ d.agent.id_agent }} {{ d.agent.nom_agent }} {{ d.agent.pren_agent }}{% else %}-{% endif %}</td>
+      <td><a href="{% url 'import_telecharger' type_document.id_type_document d.id_import %}">{{ d.nom_fichier }}</a></td>
+      <td>
+        <form method="post" action="{% url 'import_supprimer' type_document.id_type_document d.id_import %}"
+              onsubmit="return confirm('Supprimer ce fichier ?');">
+          {% csrf_token %}
+          <button type="submit">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="muted">Aucun document importé.</td></tr>
     {% endfor %}
   </table>
 </div>

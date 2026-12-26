@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import AgentForm, MembreForm
 from .models import (
-    Acces, ActionSociale, Agent, Carriere, Compte, Document, Formation, MembreFamille, Mouvement, Stage,
+    Acces, ActionSociale, Agent, Carriere, Compte, Document, DocumentImporte, Formation, MembreFamille, Mouvement, Stage,
 )
 # On réutilise le décorateur de connexion déjà écrit dans views.py
 from .views import connecte_requis
@@ -180,7 +180,7 @@ def agent_supprimer(request, utilisateur, id_agent):
             "supprimez-les d'abord.",
         )
         return redirect("agent_fiche", id_agent=id_agent)
-    if Document.objects.filter(agent=agent).exists():
+    if Document.objects.filter(agent=agent).exists() or DocumentImporte.objects.filter(agent=agent).exists():
         messages.error(
             request,
             f"L'agent {id_agent} a des documents dans le module 6 (attestations, décisions...) : "

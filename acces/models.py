@@ -630,3 +630,24 @@ class Document(AuditMixin):
 
     def __str__(self):
         return f"{self.type_document} N° {self.numero}"
+
+
+class DocumentImporte(AuditMixin):
+    """Table T_DOCUMENT_IMPORTE (script SQL 17) : un fichier importé dans une rubrique du module 6."""
+
+    id_import = models.AutoField(db_column="ID_IMPORT", primary_key=True)
+    type_document = models.ForeignKey(
+        TypeDocument, db_column="ID_TYPE_DOCUMENT", on_delete=models.PROTECT, related_name="imports"
+    )
+    agent = models.ForeignKey(
+        Agent, db_column="ID_AGENT", on_delete=models.PROTECT, null=True, blank=True, related_name="imports"
+    )
+    titre = models.CharField(db_column="TITRE", max_length=200)
+    date_document = models.DateField(db_column="DATE_DOCUMENT")
+    fichier = models.FileField(db_column="CHEMIN", max_length=255, upload_to="documents/%Y/")
+    nom_fichier = models.CharField(db_column="NOM_FICHIER", max_length=255)
+
+    class Meta:
+        managed = False
+        db_table = "T_DOCUMENT_IMPORTE"
+        ordering = ["-date_document", "-id_import"]

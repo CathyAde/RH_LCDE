@@ -2,10 +2,11 @@
 forms_document.py - Les formulaires du MODULE 6 « Gestion des documents administratifs ».
 """
 from django import forms
+from django.core.validators import FileExtensionValidator
 
 from .forms import _champ_date  # même widget « date » que pour les agents
 from .forms_personnel import AgentChamp  # champ « matricule de l'agent »
-from .models import Agent, Document
+from .models import Agent, Document, DocumentImporte
 
 # Types pour lesquels l'agent est obligatoire (choisi à la première étape)
 TYPES_AGENT_REQUIS = ("01", "04", "05")
@@ -73,3 +74,34 @@ class DocumentForm(forms.ModelForm):
         if doublons.exists():
             raise forms.ValidationError("Ce numéro est déjà utilisé pour ce type de document.")
         return numero
+
+
+EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "doc", "docx", "xls", "xlsx"]
+TAILLE_MAX = 10 * 1024 * 1024  # 10 Mo
+
+
+class ImportForm(forms.ModelForm):
+    agent = AgentChamp(
+        queryset=Agent.objects.all(), required=False, label="Matricule de l'agent (facultatif)",
+        widget=forms.TextInput(attrs={"maxlength": "4", "pattern": "0[0-9]{3}", "placeholder": "0080"}),
+        error_messages={"invalid_choice": "Matricule inconnu."},
+    )
+
+    class Meta:
+        model = DocumentImporte
+        fields = ["titre", "date_document", "agent", "fichier"]
+        labels = {"titre": "Titre", "date_document": "Date du document", "fichier": "Fichier (10 Mo maximum)"}
+        widgets = {
+            "date_document": _champ_date(),
+            "fichier": forms.FileInput(attrs={"accept": ",".join("." + e for e in EXTENSIONS)}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["fichier"].validators.append(FileExtensionValidator(EXTENSIONS))
+
+    def clean_fichier(self):
+        fichier = self.cleaned_data["fichier"]
+        if fichier.size > TAILLE_MAX:
+            raise forms.ValidationError("Le fichier dépasse 10 Mo.")
+        return fichier

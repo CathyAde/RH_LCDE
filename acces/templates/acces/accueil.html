@@ -63,6 +63,28 @@
     .role-0 { background: #f3e8ff; color: #6b21a8; border-color: #9333ea; }
     .date { text-align: right; color: var(--vert); font-weight: 700; font-size: 1.15rem; }
 
+
+    /* ---------- Vie et mouvement ---------- */
+    @keyframes apparition { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes entre-logo { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+    h1 { animation: apparition .4s ease both; }
+    .panneau { animation: apparition .45s ease both; }
+    .carte-module { animation: apparition .45s ease both; transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+    .panneau .carte-module:nth-child(1) { animation-delay: .10s; }
+    .panneau .carte-module:nth-child(2) { animation-delay: .20s; }
+    .panneau .carte-module:nth-child(3) { animation-delay: .30s; }
+    .carte-module:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,.18); }
+    .carte-module:hover .picto { transform: scale(1.08) rotate(-4deg); }
+    .picto { transition: transform .2s ease; }
+    .logo-zone img { animation: entre-logo .6s ease .1s both; }
+    .outil .rond { transition: transform .15s ease, background .15s ease; }
+    .outil:hover .rond { transform: scale(1.1); }
+    .outil:active .rond { transform: scale(.95); }
+    .messages p { animation: apparition .3s ease both; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
     @media (max-width: 900px) {
       body { padding: 16px; }
       .grille, .pied { grid-template-columns: 1fr; }
@@ -84,12 +106,13 @@
       .badge { margin-left: 0; margin-top: 6px; }
     }
   </style>
+  {% include "acces/_theme.html" %}
 </head>
 <body>
   <h1>Gestion des ressources humaines</h1>
 
   {% if messages %}<div class="messages">{% for m in messages %}
-    <p class="{% if m.tags == 'error' %}erreur{% else %}succes{% endif %}">{{ m }}</p>{% endfor %}</div>{% endif %}
+    <p class="toast {% if m.tags == 'error' %}erreur{% else %}succes{% endif %}">{{ m }}</p>{% endfor %}</div>{% endif %}
 
   <div class="grille">
     <nav class="panneau" aria-label="Modules 1 à 3">
@@ -149,7 +172,21 @@
     </div>
 
     {% now "l j F Y" as aujourdhui %}
-    <div class="date">{{ aujourdhui|capfirst }}</div>
+    <div class="date" id="horloge">{{ aujourdhui|capfirst }}</div>
   </div>
+  <script>
+    /* Horloge vivante : la date et l'heure se mettent à jour chaque seconde (heure de l'appareil) */
+    (function () {
+      var el = document.getElementById("horloge");
+      if (!el || !window.Intl) return;
+      function maj() {
+        var n = new Date();
+        var d = n.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        el.textContent = d.charAt(0).toUpperCase() + d.slice(1) + " - " + n.toLocaleTimeString("fr-FR");
+      }
+      maj();
+      setInterval(maj, 1000);
+    })();
+  </script>
 </body>
 </html>

@@ -70,11 +70,12 @@
   </style>
   {# Bloc que les pages peuvent remplir pour ajouter leurs propres styles (UNE SEULE FOIS dans ce fichier) #}
   {% block style_page %}{% endblock %}
+  {% include "acces/_theme.html" %}
 </head>
 <body>
-  <header>RH_LCDE - Gestion des accès</header>
+  <header>RH_LCDE - Gestion des ressources humaines <a href="{% url 'accueil' %}">Accueil</a></header>
   <main class="{% block largeur %}{% endblock %}">
-    {% for m in messages %}<p class="{% if m.tags == 'error' %}erreur{% else %}succes{% endif %}">{{ m }}</p>{% endfor %}
+    {% for m in messages %}<p class="toast {% if m.tags == 'error' %}erreur{% else %}succes{% endif %}">{{ m }}</p>{% endfor %}
     {% block contenu %}{% endblock %}
   </main>
 
