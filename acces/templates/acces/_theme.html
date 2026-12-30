@@ -135,3 +135,20 @@ document.addEventListener("DOMContentLoaded", function () {
   @media (prefers-reduced-motion: reduce) { .centre .logo-zone::before, .centre .logo-zone::after { display: none; }
     .centre .logo-zone img { animation: none !important; } }
 </style>
+<script>
+/* Une image de fond par rubrique : déposer les photos .jpg dans le dossier static/acces/fonds/.
+   Si une photo manque, le fond bleu reste affiché. */
+(function () {
+  var fonds = { "": "connexion", "accueil": "accueil", "inscription": "inscription", "mot-de-passe": "mot-de-passe",
+    "agents": "agents", "personnel": "personnel", "action-sociale": "action-sociale", "formations": "formations",
+    "carrieres": "carrieres", "documents": "documents", "utilisateurs": "utilisateurs", "profil": "profil" };
+  var nom = fonds[location.pathname.split("/")[1]];
+  if (!nom) return;
+  var s = document.documentElement.style;
+  s.backgroundImage = 'linear-gradient(rgba(255,255,255,.6), rgba(232,246,253,.7)), url("/static/acces/fonds/' + nom +
+    '.jpg"), linear-gradient(180deg, #f4fbff, #a9d8f5)';
+  s.backgroundSize = "cover";
+  s.backgroundPosition = "center";
+  s.backgroundAttachment = "fixed";
+})();
+</script>
