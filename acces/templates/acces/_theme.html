@@ -152,3 +152,50 @@ document.addEventListener("DOMContentLoaded", function () {
   s.backgroundAttachment = "fixed";
 })();
 </script>
+<style>
+  /* Fondu animé d'une page à l'autre (Chrome, Edge, Safari récents) */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: sort .25s ease both; }
+  ::view-transition-new(root) { animation: arrive .4s ease both; }
+  @keyframes sort { to { opacity: 0; transform: translateX(-40px); } }
+  @keyframes arrive { from { opacity: 0; transform: translateX(40px); } }
+
+  /* La photo de fond zoome et glisse lentement */
+  .fond-vivant { position: fixed; inset: 0; z-index: -2; pointer-events: none; animation: zoom 25s ease-in-out infinite alternate; }
+  @keyframes zoom { to { transform: scale(1.15) translate(-2%, -1.5%); } }
+
+  /* Cartes et lignes de tableau qui arrivent en cascade */
+  .carte-type, main tr { animation: cascade .45s ease backwards; animation-delay: calc(var(--rang, 0) * 70ms); }
+  @keyframes cascade { from { opacity: 0; transform: translateY(18px); } }
+
+  /* Onde dans l'eau à chaque clic */
+  .clic-onde { position: fixed; z-index: 100; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+    border: 2px solid #1b84e5; pointer-events: none; animation: clic .7s ease-out forwards; }
+  @keyframes clic { to { transform: scale(6); opacity: 0; } }
+  @media print { .fond-vivant, .clic-onde { display: none; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var image = document.documentElement.style.backgroundImage;
+  if (image) {
+    var f = document.createElement("div");
+    f.className = "fond-vivant";
+    f.style.background = image;
+    f.style.backgroundSize = "cover";
+    f.style.backgroundPosition = "center";
+    document.body.appendChild(f);
+  }
+  document.querySelectorAll(".carte-type, main tr").forEach(function (el, i) {
+    el.style.setProperty("--rang", Math.min(i, 15));
+  });
+  document.addEventListener("pointerdown", function (e) {
+    var o = document.createElement("span");
+    o.className = "clic-onde";
+    o.style.left = e.clientX + "px";
+    o.style.top = e.clientY + "px";
+    document.body.appendChild(o);
+    setTimeout(function () { o.remove(); }, 700);
+  });
+});
+</script>
